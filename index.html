@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <link rel="icon" href="data:," />
+    <title>雨上がり • 東京</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #131317;
+        color: #fff;
+        overflow: hidden;
+        font: 14px system-ui;
+        user-select: none;
+        touch-action: none;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100dvh;
+      }
+      #load {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        letter-spacing: 0.4em;
+        background: #19181a;
+        z-index: 3;
+      }
+      #tip {
+        position: fixed;
+        bottom: 6%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #161417ac;
+        backdrop-filter: blur(12px);
+        padding: 10px 19px;
+        border-radius: 32px;
+        font-size: 13px;
+        letter-spacing: 1px;
+        white-space: nowrap;
+        pointer-events: none;
+        transition: opacity 0.45s;
+      }
+      details {
+        position: fixed;
+        top: 18px;
+        right: 18px;
+        border-radius: 18px;
+        background: #10101370;
+        backdrop-filter: blur(12px);
+        padding: 10px;
+        opacity: 0.76;
+      }
+      details[open] {
+        background: #121111dd;
+        opacity: 1;
+        padding: 18px;
+        width: 258px;
+      }
+      summary {
+        cursor: pointer;
+        list-style: none;
+        text-align: right;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      svg {
+        display: block;
+        margin-left: auto;
+      }
+      label {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 15px 0;
+      }
+      input {
+        accent-color: #ffc385;
+        width: 115px;
+      }
+      input[type='checkbox'] {
+        width: auto;
+      }
+      small {
+        color: #f7d6ac;
+      }
+      body.play details {
+        display: none;
+      }
+      #pad {
+        display: none;
+        position: fixed;
+        bottom: 38px;
+        left: 36px;
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        border: 1px solid #ffffff55;
+        background: #0001;
+        pointer-events: none;
+      }
+      #pad i {
+        position: absolute;
+        inset: 32%;
+        border-radius: 50%;
+        background: #fff6;
+      }
+      @media (pointer: coarse) {
+        #pad {
+          display: block;
+        }
+        #tip {
+          bottom: 24%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="load">雨上がり</div>
+    <div id="tip">點擊開始　·　WASD 步行　·　滑鼠環視　·　Esc 釋放游標</div>
+    <details>
+      <summary aria-label="設定">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M2 7h10m4 0h6M2 17h5m4 0h11" />
+          <circle cx="14" cy="7" r="2.4" />
+          <circle cx="9" cy="17" r="2.4" />
+        </svg>
+      </summary>
+      <label>鏡頭晃動<input id="motion" type="range" value="55" /></label>
+      <label>視野<input id="fov" type="range" min="53" max="98" value="70" /></label>
+      <label>解析度<input type="range" id="quality" min="45" max="150" value="100" /></label>
+      <label>聲音<input type="checkbox" checked id="sound" /></label>
+      <small id="mode"></small>
+    </details>
+    <div id="pad"><i></i></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

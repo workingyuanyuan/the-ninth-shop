@@ -1,0 +1,104 @@
+import * as T from 'three'
+import { street, batch } from './street'
+import { bake } from './bake'
+import { road, puddle } from './road'
+import { light } from './light'
+import { post } from './post'
+import { createHDR } from './hdr'
+import { Soundscape, trainCenter } from './audio'
+import { walk } from './walk'
+const $ = (s) => document.querySelector(s)
+async function run() {
+  const renderer = new T.WebGLRenderer({ powerPreference: 'high-performance' })
+  if (!renderer.extensions.has('EXT_color_buffer_float')) throw Error('需要支援浮點色彩的 WebGL 2')
+  const screen = renderer.domElement
+  document.body.prepend(screen)
+  const low = matchMedia('(pointer:coarse)').matches
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFSoftShadowMap
+  renderer.shadowMap.autoUpdate = false
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(70, 1, 0.055, 220),
+    sound = new Soundscape()
+  const blocks = [],
+    block = (x, z, w, d) => blocks.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2])
+  const train = await street(scene, block)
+  batch(scene)
+  const probes = await bake(scene)
+  scene.add(train)
+  const key = await light(scene, probes, low)
+  const reflected = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType })
+  const ground = await road(scene, reflected)
+  const target = new T.WebGLRenderTarget(1, 1, {
+    type: T.HalfFloatType,
+    samples: low ? 0 : 4,
+    depthTexture: new T.DepthTexture(1, 1),
+  })
+  const finish = post(renderer, target, key)
+  let hdr = null
+  function fallback() {
+    hdr?.canvas.remove()
+    hdr = null
+    screen.style.display = ''
+    $('#mode').textContent = 'HDR 光照  ·  SDR 顯示'
+  }
+  fallback()
+  if (matchMedia('(dynamic-range: high)').matches) {
+    hdr = await createHDR(fallback)
+    if (hdr) {
+      document.body.prepend(hdr.canvas)
+      screen.style.display = 'none'
+      $('#mode').textContent = 'HDR 光照  ·  HDR 顯示'
+    }
+  }
+  function resize() {
+    const w = innerWidth,
+      h = innerHeight,
+      s =
+        (Math.min(devicePixelRatio, Math.sqrt((low ? 780000 : 2500000) / (w * h))) * $('#quality').value) /
+        100
+    renderer.setSize(Math.round(w * s), Math.round(h * s), false)
+    target.setSize(screen.width, screen.height)
+    reflected.setSize(Math.round(screen.width * 0.62), Math.round(screen.height * 0.62))
+    camera.aspect = w / h
+    camera.updateProjectionMatrix()
+  }
+  addEventListener('resize', resize)
+  $('#quality').onchange = resize
+  resize()
+  const player = walk(camera, blocks, sound, ground, puddle)
+  let last = performance.now(),
+    time = 0,
+    adapt = 1
+  renderer.shadowMap.needsUpdate = true
+  let trainWasVisible = false
+  const draw = (now) => {
+    const dt = Math.min(0.1, (now - last) * 0.001)
+    last = now
+    time += dt
+    const inside = player.tick(dt, time)
+    adapt = T.MathUtils.damp(adapt, 1 + inside * 0.94, 1.8, dt)
+    const transit = (sound.elapsed % 72) - 10
+    train.visible = transit >= 0 && transit < 15
+    train.position.x = trainCenter(sound.elapsed) - 41
+    if (train.visible || trainWasVisible) renderer.shadowMap.needsUpdate = true
+    trainWasVisible = train.visible
+    camera.updateMatrixWorld()
+    ground.reflect(renderer, camera, time)
+    renderer.setRenderTarget(target)
+    renderer.render(scene, camera)
+    finish(camera, adapt, !!hdr, time)
+    if (hdr && !hdr.present(screen)) {
+      fallback()
+      finish(camera, adapt, false, time)
+    }
+    requestAnimationFrame(draw)
+  }
+  if (import.meta.env.DEV) window.studio = { camera, player, sound, scene, renderer, probes, blocks }
+  draw(last)
+  $('#load').remove()
+}
+run().catch((e) => {
+  console.error(e)
+  $('#load').textContent = e.message
+})

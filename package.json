@@ -1,0 +1,20 @@
+{
+  "name": "tokyo-ameagari",
+  "version": "1.0.0",
+  "description": "A first-person WebGL walk through a Tokyo shopping street after rain.",
+  "scripts": {
+    "test": "node test.mjs",
+    "dev": "vite",
+    "build": "vite build && node portable.mjs",
+    "preview": "vite preview"
+  },
+  "type": "module",
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.4"
+  }
+}

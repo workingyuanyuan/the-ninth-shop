@@ -1,0 +1,62 @@
+[
+  {
+    "id": "city",
+    "seconds": 24,
+    "prompt": "Quiet Tokyo neighborhood at evening after rain, soft distant low traffic wash, occasional car tires hissing on wet road far away, natural exterior ambience, no speech or music",
+    "seed": 1781
+  },
+  {
+    "id": "drip",
+    "seconds": 13,
+    "prompt": "Close detail of rainwater irregularly dripping and pattering from a gutter onto a shallow puddle after a shower. Distinct small splats. Quiet background.",
+    "seed": 1782
+  },
+  {
+    "id": "rail",
+    "seconds": 15,
+    "prompt": "Distant electric commuter train rushing past on an elevated bridge, rhythmic rolling rail clacks and bass rumble, fades into distance. No horn.",
+    "seed": 1783
+  },
+  {
+    "id": "cafe",
+    "seconds": 17,
+    "prompt": "Quiet coffeehouse room tone, occasional delicate porcelain saucer and coffee cup clinks, hiss of distant espresso steam, no voices.",
+    "seed": 1784
+  },
+  {
+    "id": "bell",
+    "seconds": 3,
+    "prompt": "Bright brass shop doorbell jingles twice as door opens, delicate natural long metallic ring decay in quiet room",
+    "seed": 1785
+  },
+  {
+    "id": "wood",
+    "seconds": 1,
+    "prompt": "One shoe footstep on solid wooden floor, muffled solid heel thud.",
+    "seed": 1788
+  },
+  {
+    "id": "motor",
+    "seconds": 9,
+    "prompt": "Steady low refrigerator motor fan electrical hum, gentle constant whir close up.",
+    "seed": 1789
+  },
+  {
+    "id": "bird",
+    "seconds": 9,
+    "prompt": "Small sparrows chirping intermittently on a rooftop, quiet background.",
+    "seed": 1790
+  },
+  {
+    "id": "wet",
+    "prompt": "Foley of a person walking slowly on damp gritty asphalt, wearing heavy rubber soled shoes. Several isolated crunchy shoe steps and surface scuffs, heel roll to toe, close microphone, outdoor quiet.",
+    "seconds": 6,
+    "seed": 3381
+  },
+  {
+    "id": "splash",
+    "prompt": "Close clear field recording of a person stomping through shallow puddles, several repeated distinct little splashes and sloshes of water under feet, satisfying wet gritty footsteps. No ambience.",
+    "seconds": 6,
+    "seed": 3382
+  }
+]
