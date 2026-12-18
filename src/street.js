@@ -12,7 +12,7 @@ import { ac, bike, vending, plant } from './props'
 import { cafe } from './cafe'
 const pi = Math.PI,
   vec = (...a) => new T.Vector3(...a)
-export async function street(scene, block) {
+export async function street(scene, block, stage) {
   let state = 225
   const random = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296
   const [facade, plaster] = await Promise.all(
@@ -230,7 +230,11 @@ export async function street(scene, block) {
       panel(back + 0.02 * side, y0 + h / 2, z, w - 0.04, h, upper[(index + 2) % 6], -yaw)
     }
   }
-  lots.forEach(building)
+  for (const [index, lot] of lots.entries()) {
+    if (index % 2 === 0) await stage(13 + index * 2, '布置商店街')
+    building(lot, index)
+  }
+  await stage(29, '建造車站與巷道')
   const plantBed = trees(scene, line, random, block, box, post)
   const tools = {
     scene,

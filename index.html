@@ -28,14 +28,84 @@
         inset: 0;
         display: grid;
         place-items: center;
+        color: #ffe6be;
+        background: radial-gradient(ellipse at 50% 49%, #332321, #18171b 55%, #100f13);
+        z-index: 3;
+      }
+      #load > div {
+        width: min(79vw, 410px);
+      }
+      #load-title {
+        text-align: center;
         font:
-          400 clamp(23px, 5vw, 56px) Georgia,
+          400 clamp(25px, 8vw, 48px) Georgia,
           'Times New Roman',
           serif;
-        letter-spacing: 0.085em;
-        color: #ffe6be;
-        background: #19181a;
-        z-index: 3;
+        letter-spacing: 0.045em;
+      }
+      #load-art {
+        display: block;
+        width: 100%;
+        margin: 12px 0 0;
+      }
+      #load-track {
+        position: relative;
+        overflow: hidden;
+        height: 4px;
+        background: #ffe6be30;
+      }
+      #load-fill,
+      #load-track::after {
+        display: block;
+        position: absolute;
+        inset: 0;
+      }
+      #load-fill {
+        transform-origin: left;
+        transform: scaleX(var(--fraction, 0));
+        background: linear-gradient(90deg, #e68b51, #ffdf9f);
+      }
+      #load-track::after {
+        content: '';
+        background: linear-gradient(90deg, transparent 34%, #ffedd794, transparent 66%);
+        animation: passing 1.8s ease-in-out infinite;
+      }
+      @keyframes passing {
+        from {
+          transform: translateX(-68%);
+        }
+        to {
+          transform: translateX(68%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #load-track::after {
+          animation: none;
+          display: none;
+        }
+      }
+      #load-caption {
+        display: flex;
+        justify-content: space-between;
+        font: 13px/1.5 system-ui;
+        letter-spacing: 0.09em;
+        color: #edceb4;
+        margin-top: 13px;
+      }
+      #load-percent {
+        font-variant-numeric: tabular-nums;
+      }
+      #load-retry {
+        margin-top: 16px;
+        padding: 8px 16px;
+        border: 1px solid #edceb477;
+        color: inherit;
+        background: transparent;
+        cursor: pointer;
+      }
+      #load.failed #load-track,
+      #load.failed #load-percent {
+        display: none;
       }
       #intro,
       #guide,
@@ -353,7 +423,63 @@
     </style>
   </head>
   <body>
-    <div id="load">The Ninth Shop</div>
+    <div id="load">
+      <div>
+        <div id="load-title">The Ninth Shop</div>
+        <svg id="load-art" viewBox="0 0 410 74" aria-hidden="true">
+          <defs>
+            <linearGradient id="dusk" x2="0" y2="1">
+              <stop stop-color="#ffd18a" />
+              <stop offset="1" stop-color="#ec7645" />
+            </linearGradient>
+          </defs>
+          <circle cx="205" cy="58" r="23" fill="url(#dusk)" />
+          <path
+            fill="#694036"
+            d="M0 74V54H33V33H56V48H110V41H136V58H171V53H184V65H211V68H230V50H247V56H269V43H283V49H335V30H379V56H410V74Z"
+          />
+          <path
+            fill="#141318"
+            d="M0 74V28L36 22V48H66V40H87V57L120 52V62H147V58H161V68H190V71H228V64H254V58H286V50L305 45L327 51V63H359V40H372V32H410V74Z"
+          />
+          <g fill="none" stroke="#141318">
+            <path stroke-width="3" d="M104 62L102 8M339 66L340 16M92 16H113M330 23H349" />
+            <path
+              d="M0 26Q50 31 93 16Q198 85 331 23Q381 30 410 9M0 12Q54 29 111 16Q226 72 349 23L410 18M102 10Q237 53 340 19M63 45V25M56 25H71M57 28H69"
+            />
+          </g>
+          <path
+            stroke="#f9b56d"
+            stroke-width="3"
+            stroke-dasharray="4 3"
+            d="M11 40H27M69 51H81M130 67H142M299 56H315M380 46H400"
+          />
+        </svg>
+        <div id="load-track" role="progressbar" aria-label="遊戲載入進度" aria-valuenow="0">
+          <span id="load-fill"></span>
+        </div>
+        <div id="load-caption">
+          <span id="load-status" role="status">正在載入遊戲</span><span id="load-percent">0%</span>
+        </div>
+        <button id="load-retry" hidden onclick="location.reload()">重新載入</button>
+      </div>
+    </div>
+    <script>
+      function loadFailed(message) {
+        const panel = document.getElementById('load')
+        if (!panel) return
+        panel.classList.add('failed')
+        document.getElementById('load-status').textContent = message
+        document.getElementById('load-retry').hidden = false
+      }
+      window.addEventListener(
+        'error',
+        (event) => {
+          if (event.target instanceof HTMLScriptElement) loadFailed('無法下載遊戲，請檢查網路連線。')
+        },
+        true,
+      )
+    </script>
     <div id="intro">
       <div>
         <b aria-hidden="true"></b>

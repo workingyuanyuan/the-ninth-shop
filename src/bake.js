@@ -80,13 +80,16 @@ function collectGeometry(scene) {
   return { meshes, colors, transfers }
 }
 
-export async function bake(scene) {
+export async function bake(scene, onProgress) {
   const { meshes, colors, transfers } = collectGeometry(scene)
   const worker = new BakeWorker()
 
   try {
     const { pixels, width, height, depth } = await new Promise((resolve, reject) => {
-      worker.onmessage = ({ data }) => resolve(data)
+      worker.onmessage = ({ data }) => {
+        if (typeof data === 'number') onProgress(data)
+        else resolve(data)
+      }
       worker.onerror = ({ message }) => reject(new Error(message))
       worker.onmessageerror = () => reject(new Error('Could not read the baked lighting texture'))
       worker.postMessage({ meshes, colors }, transfers)

@@ -15,7 +15,21 @@ import { createHDR } from './hdr'
 import { Soundscape, trainCenter } from './audio'
 import { walk } from './walk'
 const $ = (s) => document.querySelector(s)
+// Weight startup stages by typical work, not elapsed time. Yield to the browser
+// before synchronous geometry and GPU work so it can paint the latest state.
+function progress(value, label) {
+  const track = $('#load-track')
+  track.setAttribute('aria-valuenow', value)
+  track.style.setProperty('--fraction', value / 100)
+  $('#load-percent').textContent = value + '%'
+  if ($('#load-status').textContent !== label) $('#load-status').textContent = label
+}
+async function stage(value, label) {
+  progress(value, label)
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+}
 async function run() {
+  await stage(3, '啟動繪圖引擎')
   const renderer = new T.WebGLRenderer({ powerPreference: 'high-performance' })
   if (!renderer.extensions.has('EXT_color_buffer_float')) throw Error('需要支援浮點色彩的 WebGL 2')
   const screen = renderer.domElement
@@ -29,15 +43,21 @@ async function run() {
     sound = new Soundscape()
   const blocks = [],
     block = (x, z, w, d) => blocks.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2])
-  const { train, city, animations, tools } = await street(scene, block)
+  progress(7, '載入街景材質')
+  const { train, city, animations, tools } = await street(scene, block, stage)
+  await stage(32, '建造住宅街與遊樂園')
   east(tools)
+  await stage(39, '布置夜市與河岸')
   west(tools)
   trim(tools)
   const mirrors = salonMirrors(scene, low)
+  await stage(46, '整合街景模型')
   batch(scene)
   const story = ninth(scene, block, sound)
   blocks.push(story.gate)
-  const probes = await bake(scene)
+  await stage(53, '計算日照與陰影')
+  const probes = await bake(scene, (fraction) => progress(56 + Math.floor(19 * fraction), '計算間接光照'))
+  progress(75, '載入天空與表面紋理')
   const traffic = transit()
   scene.add(train, city.ferry, traffic.root, ...mirrors)
   const jar = { value: false }
@@ -48,6 +68,7 @@ async function run() {
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
   })
+  progress(80, '準備雨後倒影')
   const ground = await road(scene, reflected, city.ferry)
   const target = new T.WebGLRenderTarget(1, 1, {
     type: T.HalfFloatType,
@@ -142,6 +163,13 @@ async function run() {
     showHint(player, story)
     requestAnimationFrame(draw)
   }
+  await stage(85, '準備繪製街景')
+  await renderer.compileAsync(scene, camera)
+  await stage(94, '繪製第一幀')
+  last = performance.now()
+  draw(last)
+  await stage(100, '載入完成')
+  $('#load').remove()
   if (import.meta.env.DEV)
     window.studio = {
       THREE: T,
@@ -159,10 +187,8 @@ async function run() {
       story,
       showHint,
     }
-  draw(last)
-  $('#load').remove()
 }
 run().catch((e) => {
   console.error(e)
-  $('#load').textContent = e.message
+  window.loadFailed(e.message || '載入失敗，請檢查網路連線後重試。')
 })

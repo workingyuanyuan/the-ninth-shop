@@ -19,6 +19,33 @@ try {
     if (/^https?:/.test(r.url())) errors.push(r.url())
   })
   await p.addInitScript(() => {
+    const values = []
+    const stages = []
+    window.loadingTrace = { values, stages }
+    const observer = new MutationObserver((records) => {
+      const load =
+        document.querySelector('#load') ||
+        records.flatMap((r) => [...r.removedNodes]).find((node) => node.id === 'load')
+      if (!load) return
+      const bar = load.querySelector('[role="progressbar"]')
+      if (bar) {
+        for (const r of records) {
+          if (r.target === bar && r.oldValue !== null) values.push(r.oldValue)
+        }
+        values.push(bar.getAttribute('aria-valuenow'))
+      }
+      const status = load.querySelector('#load-status')?.textContent.trim()
+      if (status && stages.at(-1) !== status) stages.push(status)
+      if (!load.isConnected) observer.disconnect()
+    })
+    observer.observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributeFilter: ['aria-valuenow'],
+      attributeOldValue: true,
+    })
+
     window.decoded = 0
     const decode = AudioContext.prototype.decodeAudioData
     AudioContext.prototype.decodeAudioData = async function (...a) {
@@ -29,6 +56,13 @@ try {
   })
   await p.goto(new URL('dist/Ameagari.html', import.meta.url).href)
   await p.waitForFunction(() => !document.querySelector('#load'), null, { timeout: 60000 })
+  const { values, stages } = await p.evaluate(() => window.loadingTrace)
+  assert.ok(values.every((v) => v?.trim()), 'Missing aria-valuenow')
+  const progress = values.map(Number)
+  assert.ok(progress.every((v, i) => v >= (progress[i - 1] ?? 0)), 'Progress decreased or was invalid')
+  assert.ok(progress.some((v) => v > 0 && v < 100), 'Missing intermediate progress')
+  assert.equal(progress.at(-1), 100)
+  assert.ok(stages.length >= 2, 'Expected multiple loading stages')
   assert.equal(await p.title(), 'The Ninth Shop')
   assert.equal(await p.locator('h1').innerText(), 'The Ninth Shop')
   await p.mouse.click(320, 200)

@@ -235,6 +235,7 @@ function sampleProbes(grid, surfaces, radiance) {
   let pixel = 0
 
   for (let iz = 0; iz < depth; iz++) {
+    if (iz % 6 === 0) self.postMessage(iz / depth)
     for (let iy = 0; iy < height; iy++) {
       for (let ix = 0; ix < width; ix++, pixel += 4) {
         let x = ix * 2 + 1.001
