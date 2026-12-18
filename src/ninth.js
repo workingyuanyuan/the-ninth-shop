@@ -1,27 +1,27 @@
+import { clockshop } from './clockshop'
+import { workshop } from './workshop'
 import { exposures } from './film'
 import * as T from 'three'
 import { batch } from './street'
 import { collection } from './collection'
 import { cabinet } from './cabinet'
 
+const BEAT = 0.64
+const ratios = [1, -36 / 28, 2, -1.8]
 const pi = Math.PI,
   Z = -3.65
 export function ninth(scene, block, sound) {
   const c = collection()
-  const { box, mesh, disk, ring, eye, dome, types, gold, black, teak, light, sphere, paint } = c
+  const { box, mesh, disk, dome, types, gold, black, teak, light, sphere, paint } = c
+  const { front, door } = clockshop(c)
   const room = new T.Group(),
-    front = new T.Group(),
-    shutter = new T.Group(),
-    door = new T.Group()
-  const wall = paint(0x173237),
+    archive = new T.Group()
+  const { stock, pendulum, wheels } = workshop(c)
+  const wall = paint(0x35473f),
     brass = paint(0xdda45e, 0.47, 0.27),
-    walnut = paint(0x87462a),
-    plaster = paint(0x69554f),
-    dust = paint(0x424344)
+    walnut = paint(0x87462a)
   wall.userData.surface = 'paint'
-  plaster.userData.surface = 'plaster'
   walnut.userData.surface = 'plank'
-  dust.userData.surface = 'metal'
   const shell = (x, y, z, w, h, d, m) => box(room, m, x, y, z, w, h, d)
   const barrier = (x, z, w, d) => block(4 - z, Z + x, d, w)
   shell(0, 1.83, -7, 5.48, 3.66, 0.18, wall)
@@ -58,41 +58,19 @@ export function ninth(scene, block, sound) {
         g.position.set(2.305 * s, 0.69 + 0.638 * j + 0.266 * r, z)
         g.scale.setScalar(r)
         g.rotation.y = (-s * pi) / 2 + 0.23 * Math.sin(i + j)
-        room.add(g)
+        archive.add(g)
       }
     }
     for (let j = 0; j < 10; j++) shell(s * (0.24 + j * 0.233), 1.73, -6.859, 0.064, 3.4, 0.088, teak)
-    // Two illuminated oval windows and a nine-stud lintel.
-    box(front, teak, s * 1.78, 1.67, 0, 1.89, 3.34, 0.179)
-    barrier(s * 1.78, 0, 1.89, 0.179)
-    for (let j = -4; j <= 4; j++) box(front, walnut, s * 1.78 + j * 0.193, 1.55, 0.104, 0.058, 3.06, 0.045)
-    for (const [m, r, z] of [
-      [gold, 0.665, 0.144],
-      [black, 0.63, 0.168],
-      [light, 0.572, 0.19],
-    ])
-      mesh(front, sphere, m, s * 1.78, 1.59, z, r, r * 1.42, 0.024)
-    for (const j of [-1, 0, 1]) box(front, teak, s * 1.78 + 0.223 * j, 1.59, 0.225, 0.026, 1.54, 0.033)
-    for (const y of [1.31, 1.87]) box(front, teak, s * 1.78, y, 0.229, 1.076, 0.031, 0.036)
-    for (const i of [0.824, 2.61]) {
-      box(front, black, s * i, 1.59, 0.141, 0.101, 3.18, 0.167)
-      box(front, gold, s * i, 1.59, 0.233, 0.026, 3.18, 0.03)
-    }
+    barrier(s * 1.78, 0.085, 1.89, 0.73)
   }
-  box(front, black, 0, 3.13, 0.16, 5.65, 0.63, 0.54)
-  for (let i = -4; i <= 4; i++) mesh(front, sphere, light, i * 0.243, 3.12, 0.444, 0.051)
-  for (let j = 0; j < 3; j++) box(front, gold, 0, 2.831 + j * 0.056, 0.434, 5.639, 0.016, 0.018)
-  // Sliding sections meet in front of the physical opening.
-  for (let i = 0; i < 2; i++) {
-    const leaf = new T.Group()
-    door.add(leaf)
-    box(leaf, teak, 0, 1.428, 0, 0.832, 2.856, 0.103)
-    box(leaf, light, 0, 1.714, 0.065, 0.703, 1.782, 0.031)
-    for (let j = -2; j <= 2; j++) box(leaf, black, j * 0.14, 1.717, 0.096, 0.026, 1.789, 0.034)
-    for (let j = 0; j < 6; j++) box(leaf, teak, 0, 0.81 + j * 0.36, 0.101, 0.774, 0.033, 0.036)
-    box(leaf, gold, i === 0 ? 0.31 : -0.31, 1.003, 0.139, 0.049, 0.318, 0.073)
-    box(leaf, walnut, 0, 0.455, 0.08, 0.685, 0.502, 0.042)
-  }
+  // A pendant shade and a diffused bulb above the repair bench.
+  const enamel = paint(0x234840, 0.32, 0.29)
+  mesh(room, new T.CylinderGeometry(0.015, 0.015, 0.27, 12), black, 0, 3.39, -3.1)
+  mesh(room, new T.CylinderGeometry(0.08, 0.31, 0.18, 32), enamel, 0, 3.18, -3.1)
+  mesh(room, sphere, light, 0, 3.085, -3.1, 0.203, 0.066, 0.203)
+  // The projecting clock case is solid, including around the back of the bench.
+  barrier(0, -6.67, 0.81, 0.49)
   const bell = new T.Group()
   mesh(
     bell,
@@ -114,30 +92,8 @@ export function ninth(scene, block, sound) {
     0,
   )
   mesh(bell, sphere, brass, 0, -0.248, 0, 0.05)
-  bell.position.set(0, 2.83, 0.431)
-  box(shutter, plaster, 0, 1.77, 0.19, 5.509, 3.54, 0.158)
-  for (let j = 0; j < 43; j++) box(shutter, dust, 0, 0.068 + j * 0.08, 0.295, 5.21, 0.073, 0.06)
-  for (const s of [-1, 1]) box(shutter, black, s * 2.64, 1.73, 0.306, 0.117, 3.46, 0.168)
-  box(shutter, black, 0, 3.388, 0.317, 5.529, 0.263, 0.334)
-  box(shutter, black, 0, 0.395, 0.354, 0.416, 0.117, 0.051)
-  box(shutter, brass, 0, 0.395, 0.389, 0.06, 0.066, 0.029)
-  for (let j = -4; j <= 4; j++) mesh(shutter, sphere, gold, j * 0.243, 3.388, 0.495, 0.042)
-  // Target on the rear wall, concentric rings around the open miniature.
-  for (const r of [0.77, 0.84, 1.14, 1.16, 1.38]) {
-    const band = ring(room, r === 1.14 ? light : gold, 1.79, r, 0.017)
-    band.position.z = -6.77
-    band.rotation.x = 0
-  }
-  for (let j = 0; j < 9; j++)
-    mesh(
-      room,
-      sphere,
-      light,
-      1.25 * Math.sin((j * pi * 2) / 9),
-      1.79 + 1.25 * Math.cos((j * pi * 2) / 9),
-      -6.74,
-      0.051,
-    )
+  bell.position.set(0, 2.49, 0.32)
+  bell.scale.setScalar(0.61)
   const podium = new T.Group()
   for (const [m, y, r, h] of [
     [teak, 0.55, 0.506, 0.99],
@@ -154,30 +110,30 @@ export function ninth(scene, block, sound) {
   const hero = types[0].clone()
   hero.scale.setScalar(0.632)
   hero.position.y = 1.19
-  podium.add(hero)
+  hero.position.z = -4.61
+  archive.add(hero)
   podium.position.z = -4.61
   room.add(podium)
   barrier(0, -4.61, 1.28, 1.28)
-  const lens = eye()
-  const iris = c.ice.clone()
-  lens.traverse((mesh) => {
-    if (mesh.material === c.ice) mesh.material = iris
-  })
-  lens.scale.setScalar(0.68)
-  lens.position.set(0, 1.406, -4.179)
   const cover = dome.clone()
   cover.scale.setScalar(0.632)
   cover.position.set(0, 2.43, -4.61)
-  // Fixed shells merge in local space before their placement in the street.
-  for (const group of [room, shutter, front, bell, ...door.children]) batch(group)
-  shutter.traverse((o) => o.layers.set(3))
+  // Keep the two sets separate, including for shadow and indirect light passes.
+  for (const group of [room, stock, archive, front, bell, ...door.children]) batch(group)
+  door.children.forEach((leaf, i) => {
+    leaf.position.x = (i ? 1 : -1) * 0.416
+  })
+  archive.add(cover)
+  archive.visible = false
   const shop = new T.Group()
-  shop.add(room, shutter, front, bell, door, cover, lens)
+  const lamp = new T.PointLight(0xffc381, 9, 5.6)
+  lamp.position.set(0, 2.95, -3.1)
+  shop.add(room, stock, archive, front, bell, door, lamp)
   shop.rotation.y = -pi / 2
   shop.position.set(4, 0, Z)
   shop.traverse((o) => {
     if (o.isMesh) {
-      o.castShadow = !o.material.transparent && o.layers.mask === 1
+      o.castShadow = !o.material.transparent
       o.receiveShadow = true
       o.material.userData.indoor = true
     }
@@ -191,83 +147,89 @@ export function ninth(scene, block, sound) {
     o.castShadow = false
     o.userData.skipGI = true
   })
-  apparition.scale.setScalar(0.88)
+  apparition.visible = false
+  apparition.scale.setScalar(0.85)
   apparition.position.set(-8.71, 0.04, 18.05)
   apparition.rotation.y = pi
   scene.add(apparition)
-  const gate = [3.59, 4.09, Z - 0.87, Z + 0.87]
+  const gate = [3.81, 4.12, Z - 0.87, Z + 0.87]
   const motion = document.querySelector('#motion')
-  const state = { phase: 'hidden', open: 0, elapsed: 0, gate, shop }
-  const v = new T.Vector3(),
-    view = new T.Vector3(),
-    reflection = new T.Vector3(3.8, -1.56, Z)
+  const state = { phase: 'sleeve', open: 0, elapsed: 0, gate, shop, stock, archive, apparition }
+  const view = new T.Vector3()
   const finale = cabinet()
-  let next = 0,
-    previousYaw = 0,
-    glance = 0,
-    lost = 0
+  let previousYaw = 0,
+    swungAt = -10,
+    striking = 0,
+    wound = 0
   function play(name, volume, position, rate = 1) {
     sound.oneShot(name, { volume, position, rate, room: true })
   }
-  const investigate = exposures(state, shop, apparition, c, play, sound)
+  const investigate = exposures(state, shop, c, play, sound)
   function update(dt, time, p, camera, blocks) {
-    const shot = p.shot
-    p.shot = false
-    state.flash = Math.max(0, state.flash - dt * 3.4)
-    const dx = 4 - p.x,
-      dz = p.z - Z
+    const action = p.interact
+    p.interact = false
+    state.changed = false
     camera.getWorldDirection(view)
-    const range = Math.hypot(dx, dz)
-    state.target = null
     state.aimed = false
     state.progress = 0
-    // Aim at the virtual shop below the street, exactly where the ground camera puts it.
-    // From a side alley, step past the jamb before trying to look down.
-    const inStreet = dx > 0.47 && dx < 6.4 && Math.abs(dz) < 2.42
-    if (state.phase === 'hidden') {
-      if (dx > 0 && range < 6.9 && time > next) {
-        play('chime', 0.36, [3.6, 2.57, Z])
-        next = time + 7
-      }
-      if (inStreet) state.target = reflection
-      const examining =
-        p.started &&
-        inStreet &&
-        view.y < -0.21 &&
-        view.dot(v.copy(reflection).sub(camera.position).normalize()) > 0.9
-      lost = examining ? 0 : lost + dt
-      glance = Math.max(0, glance + dt * (examining ? 1 : lost > 0.18 ? -1 : 0))
-      state.progress = Math.min(1, glance / 1.16)
-      state.aimed = examining
-      if (glance >= 1.16) {
-        state.target = null
-        lost = 0
-        state.phase = 'opening'
-        next = time + 7
-        play('chime', 0.45, [3.6, 2.57, Z], 0.79)
-      }
-    }
-    bell.rotation.z = 0.62 * Math.sin(time * 9) * Math.max(0, (next - time - 4) / 3)
+    const before = state.phase
+    if (
+      p.started &&
+      ['sleeve', 'hunt', 'mirror', 'street', 'workshop', 'wound', 'collection', 'invert'].includes(before)
+    )
+      investigate(dt, time, p, camera, view, action)
+    apparition.visible = state.phase === 'mirror'
     if (state.phase === 'opening') {
-      state.open = Math.min(1, state.open + dt * 0.76)
-      shutter.position.y = state.open * 3.54
-      // The shutter rolls into its housing, never above the roofline.
-      shutter.scale.y = 1 - state.open
+      if (before !== 'opening') {
+        swungAt = time
+        play('bell', 0.32, [3.68, 2.4, Z], 0.88)
+      }
+      state.open = Math.min(1, state.open + dt * 0.74)
+      state.changed = true
       if (state.open === 1) {
-        shutter.visible = false
         const index = blocks.indexOf(gate)
         if (index !== -1) blocks.splice(index, 1)
-        state.phase = 'open'
+        state.phase = 'workshop'
       }
     }
-    door.children.forEach((o, i) => (o.position.x = (i ? 1 : -1) * (0.416 + 0.867 * state.open)))
-    lens.rotation.set(-p.pitch, p.yaw + pi / 2, 0, 'YXZ')
-    if (['open', 'hunt', 'mirror', 'witness', 'return', 'invert'].includes(state.phase)) {
-      investigate(dt, time, p, camera, view, shot)
-      if (state.phase === 'closing') previousYaw = p.yaw
-      iris.emissive.setHex(['return', 'closing', 'sealed'].includes(state.phase) ? 0xff1005 : 0x63c5e5)
-      iris.emissiveIntensity = 2.7 + Math.sin(time * 4) + state.progress * 6
+    bell.rotation.z = 0.43 * Math.sin((time - swungAt) * 10) * Math.max(0, 1 - (time - swungAt) / 2.8)
+    if (state.phase === 'wound' || state.phase === 'striking') {
+      const tick = Math.floor(wound / BEAT)
+      wound += dt
+      if (state.phase === 'wound' && tick !== Math.floor(wound / BEAT)) {
+        const d = Math.hypot(p.x - 10.5, p.z - Z)
+        if (d < 8) play('tick', 0.14 * (1 - d / 8), [10.5, 1.65, Z], tick % 2 ? 0.84 : 1)
+      }
+      pendulum.rotation.z = Math.sin((wound * pi) / BEAT) * 0.138
+      wheels.forEach((o, i) => {
+        o.rotation.y = ratios[i] * wound * 0.71
+      })
     }
+    // Strike nine. Only now does the inventory change. The player is still
+    // free to move and examine the models from both sides.
+    let dim = 1
+    if (state.phase === 'striking') {
+      const beat = Math.floor(striking / BEAT)
+      const strike = striking === 0 ? 0 : beat + 1
+      if (strike < 9 && striking + dt >= strike * BEAT)
+        play('gong', strike === 8 ? 0.56 : 0.38, [10.5, 2.1, Z], 1 - strike * 0.012)
+      striking += dt
+      const dark = T.MathUtils.smoothstep(striking, 4.33, 5.08) - T.MathUtils.smoothstep(striking, 5.35, 6.56)
+      const inside = Math.abs(p.z - Z) < 2.81 && p.x < 11.1
+      dim = 1 - dark * (inside ? T.MathUtils.smoothstep(p.x, 3.8, 5.25) : 0)
+      lamp.intensity = (striking < 5.12 ? 9 : 2.7) * (1 - dark)
+      if (striking >= 5.12 && stock.visible) {
+        play('cloche', 0.46, [8.6, 1.3, Z], 0.56)
+        stock.visible = false
+        archive.visible = state.rack.visible = true
+        state.changed = true
+      }
+      if (striking >= 6.56) {
+        state.phase = 'collection'
+        lamp.intensity = 2.7
+      }
+    }
+    if (state.phase === 'closing' && before !== 'closing') previousYaw = p.yaw
     if (state.phase === 'closing' || state.phase === 'sealed') {
       const before = state.elapsed
       state.elapsed += dt
@@ -297,7 +259,7 @@ export function ninth(scene, block, sound) {
     if (cut) finale.update(t - 4.33, p.yaw - previousYaw, p.pitch, camera)
     state.cut = cut
     state.fade =
-      1 -
+      dim -
       T.MathUtils.smoothstep(t, 3.85, 4.33) +
       T.MathUtils.smoothstep(t, 4.33, 4.95) -
       T.MathUtils.smoothstep(t, 17.15, 18)
@@ -313,9 +275,10 @@ export function ninth(scene, block, sound) {
         camera.position.set(p.x, 1.56, p.z)
         camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ')
         state.open = 0
-        shutter.position.y = 0
-        shutter.scale.y = 1
-        shutter.visible = true
+        stock.visible = true
+        archive.visible = state.rack.visible = false
+        lamp.intensity = 9
+        state.changed = true
         blocks.push(gate)
         play('latch', 0.59, [3.6, 1.7, Z], 0.51)
       }
@@ -326,6 +289,7 @@ export function ninth(scene, block, sound) {
       state.watch(camera)
       if (t < 3.1 && state.elapsed >= 3.1) play('chime', 0.36, [-5.25, 2.68, 0.5], 0.42)
     }
+    door.children.forEach((o, i) => (o.position.x = (i ? 1 : -1) * (0.416 + 0.867 * state.open)))
     if (state.phase === 'collected') {
       state.elapsed += dt
       state.fade = T.MathUtils.smoothstep(state.elapsed, 18, 18.82)

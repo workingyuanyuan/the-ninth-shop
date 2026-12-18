@@ -4,7 +4,6 @@ export function guide() {
   const $ = (s) => document.querySelector(s)
   const bar = $('#guide'),
     ring = $('#focus'),
-    flash = $('#shutter'),
     album = $('#album')
   const hints = $('#hints'),
     shoot = $('#shoot')
@@ -22,46 +21,52 @@ export function guide() {
   }
   function display(story) {
     bar.replaceChildren()
-    if (story.phase === 'hidden') print('view')
-    if (story.phase === 'open' || story.phase === 'return') print('lens')
+    if (story.phase === 'sleeve') print('sleeve')
+    if (story.phase === 'street') print('shop')
+    if (story.phase === 'workshop') print('bench')
+    if (story.phase === 'wound') print('clock')
+    if (story.phase === 'collection') for (const image of story.prints) print('', image)
     if (story.phase === 'invert')
       for (const [i, taken] of story.taken.entries()) {
         if (taken) print('', story.prints[i]).className = 'negative'
       }
     if (story.phase === 'hunt') {
-      for (const [i, subject] of ['shrine', 'stage', 'wheel'].entries()) print(subject, story.prints[i])
+      for (const [i, subject] of ['shrine', 'stage', 'wheel'].entries()) {
+        const card = print(subject)
+        if (story.taken[i]) card.className = 'developed'
+      }
       if (story.count) {
         const fragment = print('hint')
         fragment.className = 'fragment'
         fragment.style.setProperty('--reveal', (100 * story.count) / 3 + '%')
       }
     }
-    if (story.phase === 'mirror' || story.phase === 'witness') print('hint')
+    if (story.phase === 'mirror') print('hint')
   }
   return (p, story) => {
     const { phase, count, progress } = story
     const playing =
-      p.started && !['closing', 'sealed', 'collected', 'opening', 'unbound', 'watched'].includes(phase)
+      p.started &&
+      !['closing', 'sealed', 'collected', 'opening', 'striking', 'unbound', 'watched'].includes(phase)
     const key = playing && phase + count
     if (key !== previous) {
       previous = key
       p.review = false
       hideAt = performance.now() + (phase === 'hunt' ? 5500 : 3900)
-      if (!playing || phase === 'witness' || phase === 'invert' || phase === 'open') hideAt = 0
+      if (!playing || ['street', 'workshop', 'wound', 'collection', 'invert'].includes(phase)) hideAt = 0
       if (playing) display(story)
     }
     if (story.aimed) hideAt = 0
     album.hidden = !playing
-    shoot.hidden = !playing || phase === 'hidden'
+    shoot.hidden = !playing
     bar.hidden = !playing || !(p.review || (hints.checked && performance.now() < hideAt))
     bar.classList.toggle('raised', !!p.review)
     album.setAttribute('aria-pressed', String(!!p.review))
     ring.hidden = !playing || !story.aimed || !hints.checked
     if (!ring.hidden) {
       ring.classList.toggle('ready', progress >= 1)
-      ring.style.setProperty('--size', 74 - 24 * progress + 'px')
-      ring.textContent = phase === 'hidden' || coarse ? '' : 'E'
+      ring.style.setProperty('--size', 9 - 3 * progress + 'px')
+      ring.textContent = coarse ? '' : 'E'
     }
-    flash.style.opacity = String(story.flash ** 2 * 0.91)
   }
 }

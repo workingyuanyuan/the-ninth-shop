@@ -59,36 +59,23 @@ function filmRack(shop, c) {
   }
 }
 
-// Only the eye can cross the mirror. The rest of the room stays on layer 4.
-export function exposures(state, shop, apparition, c, play, sound) {
+export function exposures(state, shop, c, play, sound) {
   const { rack, expose, backs } = filmRack(shop, c)
-  const double = c.eye()
-  const casing = new T.MeshBasicMaterial({ color: 0x201c1b })
-  double.traverse((o) => {
-    if (o.material === c.black || o.material === c.slate) o.material = casing
-  })
-  double.scale.setScalar(2.12)
-  double.position.set(-8.71, 2.38, 17.12)
-  double.visible = false
-  double.traverse((o) => {
-    o.layers.enable(4)
-    o.userData.skipGI = true
-  })
-  shop.parent.add(double)
-  // In the other ending, every shop inherits the bodycam's gaze.
-  const watchers = new T.Group()
-  const eye = double.clone()
-  eye.visible = true
-  for (const [, x, z] of [...lots, ['ninth', 4, -3.65]]) {
-    const watcher = eye.clone()
-    watcher.scale.setScalar(2.65)
-    watcher.position.set(x - Math.sign(x) * 0.95, 2.68, z)
-    watchers.add(watcher)
-  }
-  watchers.visible = false
-  shop.parent.add(watchers)
+  state.rack = rack
+  // The street contains no recording equipment until the final cut.
+  let watchers
   state.watch = (camera) => {
-    watchers.visible = true
+    if (!watchers) {
+      watchers = new T.Group()
+      const eye = c.eye()
+      eye.scale.setScalar(2.65)
+      for (const [, x, z] of [...lots, ['ninth', 4, -3.65]]) {
+        const watcher = eye.clone()
+        watcher.position.set(x - Math.sign(x) * 0.95, 2.68, z)
+        watchers.add(watcher)
+      }
+      shop.parent.add(watchers)
+    }
     for (const watcher of watchers.children) watcher.lookAt(camera.position)
   }
   const prints = []
@@ -98,19 +85,20 @@ export function exposures(state, shop, apparition, c, play, sound) {
     new T.Vector3(117, 25, -0.6),
   ]
   const mirror = new T.Vector3(-8.706, 1.74, 12.334)
-  const lens = new T.Vector3(8.179, 1.406, -3.65)
+  const sleeve = new T.Vector3(5.45, 1.13, 13.872)
+  const regulator = new T.Vector3(10.42, 2.25, -3.65)
+  const miniature = new T.Vector3(8.61, 1.406, -3.65)
+  const movement = new T.Vector3(8.55, 1.14, -3.72)
   const direction = new T.Vector3()
   const backPoint = new T.Vector3()
   const chosen = new T.Vector3()
   let cue = 0,
     decay = 0,
-    last = '',
-    ready = false
+    last = ''
   Object.assign(state, {
     taken: [false, false, false],
     prints,
     count: 0,
-    flash: 0,
     pending: -1,
     develop(screen) {
       prints[state.pending] = expose(state.pending, screen)
@@ -118,16 +106,13 @@ export function exposures(state, shop, apparition, c, play, sound) {
     },
   })
   function click(phase) {
-    play('latch', 0.38, undefined, 1.44)
-    state.flash = 1
     state.phase = phase
     state.aimed = false
     state.progress = 0
     decay = 0
     cue = 0
-    ready = false
   }
-  return function update(dt, time, p, camera, view, shot) {
+  return function update(dt, time, p, camera, view, action) {
     const { phase, taken } = state
     const { x, z } = p
     const salon = x < -5.45 && x > -12 && z > 12.38 && z < 18.95
@@ -140,7 +125,7 @@ export function exposures(state, shop, apparition, c, play, sound) {
     let target,
       threshold = 0.94,
       negative = -1
-    if ((phase === 'return' || phase === 'invert') && x > 8.42 && x < 10.97 && Math.abs(z + 3.65) < 2.1) {
+    if ((phase === 'collection' || phase === 'invert') && x > 8.42 && x < 10.97 && Math.abs(z + 3.65) < 2.1) {
       threshold = 0.982
       for (const [i, back] of backs.entries()) {
         if (!back.parent.visible) continue
@@ -154,17 +139,27 @@ export function exposures(state, shop, apparition, c, play, sound) {
       }
       threshold = 0.981
     }
-    if (phase === 'open' || phase === 'return') {
-      if (x > 4.25 && x < 8.12 && Math.abs(z + 3.65) < 1.9) target = lens
+    if (phase === 'sleeve' && x > -1.5 && x < 5.4 && Math.abs(z - sleeve.z) < 3.2) {
+      target = sleeve
+      threshold = 0.91
+    } else if (phase === 'street' && x > 1.45 && x < 4 && Math.abs(z + 3.65) < 1.15) {
+      click('opening')
+      return
+    } else if (phase === 'workshop' && Math.hypot(x - movement.x, z - movement.z) < 2.25) {
+      target = movement
+      threshold = 0.977
+    } else if (phase === 'wound' && x > 5.3 && x < 10.6 && Math.abs(z + 3.65) < 2.05) {
+      target = regulator
+      threshold = 0.972
+    } else if (phase === 'collection' && x > 5 && x < 8.12 && Math.abs(z + 3.65) < 1.9) {
+      target = miniature
+      threshold = 0.978
     } else if (phase === 'hunt' && index >= 0) {
       target = sites[index]
       threshold = [0.89, 0.917, 0.886][index]
     } else if (phase === 'mirror' && salon && Math.abs(x - mirror.x) < 1.9) {
       target = mirror
       threshold = 0.965
-    } else if (phase === 'witness' && salon) {
-      target = double.position
-      double.lookAt(camera.position)
     }
     // Lock only once the subject enters the actual view, even in portrait.
     const halfWidth = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, camera.aspect))
@@ -178,22 +173,23 @@ export function exposures(state, shop, apparition, c, play, sound) {
     }
     if (time >= cue && (target || (phase === 'mirror' && salon))) {
       const pos = (target || mirror).toArray()
-      if (phase === 'witness') play('latch', 0.58, pos, 0.59)
-      else if (phase === 'hunt')
-        play(['bell', 'cloche', 'chime'][index], 0.54, pos, [0.76, 0.42, 0.53][index])
-      else play('chime', 0.24, pos, 0.68)
-      cue = time + (phase === 'witness' ? 2.3 : 6)
+      if (phase === 'hunt') play(['bell', 'cloche', 'chime'][index], 0.54, pos, [0.76, 0.42, 0.53][index])
+      else if (phase !== 'wound') play('chime', 0.24, pos, 0.68)
+      cue = time + 6
     }
     state.target = target
     state.aimed = !!aligned
     decay = aligned ? Math.min(1, decay + dt * 3.8) : 0
     state.progress = decay
-    if (aligned && !ready) play('latch', 0.09, undefined, 1.9)
-    ready = !!aligned
-    if (!shot || !aligned) return
-    if (phase === 'open') {
+    if (!action || !aligned) return
+    if (phase === 'sleeve') {
+      play('bell', 0.26, sleeve.toArray(), 1.24)
       click('hunt')
-      rack.visible = true
+    } else if (phase === 'workshop') {
+      play('gears', 0.4, movement.toArray(), 1.4)
+      click('wound')
+    } else if (phase === 'wound') {
+      click('striking')
     } else if (phase === 'hunt') {
       taken[index] = true
       state.count++
@@ -202,22 +198,15 @@ export function exposures(state, shop, apparition, c, play, sound) {
       play(['bell', 'cloche', 'gears'][index], 0.41, undefined, [0.41, 0.36, 0.47][index])
       click(state.count === 3 ? 'mirror' : 'hunt')
     } else if (phase === 'mirror') {
-      click('witness')
-      double.visible = true
-      double.lookAt(camera.position)
-      apparition.visible = false
-      play('bell', 0.64, double.position.toArray(), 0.47)
-    } else if (phase === 'witness') {
-      click('return')
-      double.visible = false
-      play('cloche', 0.44, undefined, 0.64)
+      click('street')
+      play('bell', 0.44, mirror.toArray(), 0.61)
     } else if (negative >= 0) {
       backs[negative].parent.visible = false
       taken[negative] = false
       state.count--
       play('cloche', 0.41, undefined, 0.57 + 0.25 * state.count)
       click(state.count ? 'invert' : 'unbound')
-    } else if (phase === 'return') {
+    } else if (phase === 'collection') {
       click('closing')
       rack.visible = false
       play('cloche', 0.37, [8.61, 2.4, -3.65])

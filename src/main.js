@@ -116,7 +116,7 @@ async function run() {
     const trainTime = (sound.elapsed % 72) - 10
     train.visible = trainTime >= 0 && trainTime < 15
     train.position.x = trainCenter(sound.elapsed) - 41
-    if (train.visible || trainWasVisible) renderer.shadowMap.needsUpdate = true
+    if (train.visible || trainWasVisible || story.changed) renderer.shadowMap.needsUpdate = true
     trainWasVisible = train.visible
     camera.updateMatrixWorld()
     if (story.cut) {
@@ -124,9 +124,7 @@ async function run() {
       renderer.render(story.finale.scene, camera)
     } else {
       camera.layers.disable(2)
-      camera.layers.disable(3)
       ground.reflect(renderer, camera, time)
-      camera.layers.enable(3)
       if (Math.abs(player.z - 15.5) < 4.3 && player.x < -3.4 && player.x > -12.3) camera.layers.enable(2)
       renderer.setRenderTarget(target)
       renderer.render(scene, camera)

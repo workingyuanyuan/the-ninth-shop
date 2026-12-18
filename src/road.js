@@ -44,7 +44,6 @@ export function puddle(x, z) {
   const drift = Math.sign(x) * Math.max(Math.abs(x) - 5, 0)
   const i = Math.floor((x + 0.052 * drift) * 64) & 1023,
     j = Math.floor((z + 0.271 * drift) * 64) & 1023
-  if (Math.hypot((x - 1.56) / 2.39, (z + 3.65) / 3.45) < 0.96) return true
   const paved =
     (Math.abs(x - 24.3) < 2.87 && Math.abs(z - 10.2) < 2.87) ||
     (Math.abs(x + 25) < 3.86 && Math.abs(z - 15) < 2.48) ||
@@ -100,9 +99,6 @@ export async function road(scene, target, ferry) {
     vec2 flow=q-vec2(runoff*1.36,0.);
     float h=texture2D(wet,(flow+drift*vec2(.052,.271))/16.).r;
     float pool=smoothstep(.461,.516,h-.14*(a-.14));
-    float threshold=length((q-vec2(1.56,-3.65))/vec2(2.39,3.45));
-    float portal=1.-smoothstep(.89,1.04,threshold+.29*(a-.14));
-    pool=max(pool,portal);
     float wear=texture2D(wet,q*vec2(.83,.34)).r;
     float paintEdge=abs(abs(q.x)-2.30)+.058*(b-a)+.027*(wear-.48);
     float stripe=(1.-smoothstep(.041,.051+.28*footprint,paintEdge))*smoothstep(.12,.24,a+b+.46*(wear-.48));
@@ -190,7 +186,6 @@ export async function road(scene, target, ferry) {
     }
     float fresnel=pow(1.-max(0.,V.y),4.);
     float weight=mix(.105+.26*h+.17*gloss,.94,pool)*(.18+.80*fresnel);
-    weight=max(weight,portal*.86);
     outgoingLight=outgoingLight*diffuseRoad*(1.-weight)+refl*weight;
     if(q.y< -46.)outgoingLight=vec3(.014,.035,.052)+refl*(.26+.56*fresnel)+wake*(.04+.4*a)*vec3(.83,.88,.94);
     #include <opaque_fragment>

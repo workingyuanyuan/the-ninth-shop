@@ -30,7 +30,7 @@ export function walk(camera, blocks, sound, ground, puddle) {
     stride = 0,
     active = false
   if (matchMedia('(pointer: coarse)').matches)
-    tip.textContent = '輕觸開始　·　左側移動，拉遠奔跑　·　右側環視　·　相片回看　·　快門拍攝'
+    tip.textContent = '輕觸開始　·　左側移動，拉遠奔跑　·　右側環視　·　翻看圖卡　·　菱形鍵互動'
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('#motion').value = 0
   $('#sound').onchange = (e) => sound.mute(!e.target.checked)
   $('#fov').oninput = () => {
@@ -60,12 +60,12 @@ export function walk(camera, blocks, sound, ground, puddle) {
   jump.addEventListener('click', (e) => {
     if (e.detail === 0) queueJump()
   })
-  function shoot() {
+  function interact() {
     if (!active || p.locked) return
-    p.shot = true
+    p.interact = true
     p.review = false
   }
-  $('#shoot').onclick = shoot
+  $('#shoot').onclick = interact
   $('#album').onclick = () => {
     p.review = !p.review
   }
@@ -80,7 +80,7 @@ export function walk(camera, blocks, sound, ground, puddle) {
       $('#album').click()
       return
     }
-    if (e.code === 'KeyE' && !e.repeat) shoot()
+    if (e.code === 'KeyE' && !e.repeat) interact()
     if (e.code === 'KeyM' && !e.repeat) {
       $('#sound').click()
       return
@@ -111,7 +111,7 @@ export function walk(camera, blocks, sound, ground, puddle) {
   })
   addEventListener('pointerdown', (e) => {
     if (e.target.tagName !== 'CANVAS') return
-    if (e.pointerType === 'mouse' && e.button === 0 && document.pointerLockElement) shoot()
+    if (e.pointerType === 'mouse' && e.button === 0 && document.pointerLockElement) interact()
     start()
     menu.open = false
     if (e.pointerType === 'mouse') e.target.requestPointerLock?.()?.catch(() => {})

@@ -46,6 +46,40 @@ const AMBIENT_LAYERS = {
   cafe: [{ position: [9, 1.05, 4], volume: 0.34, radius: 6, fade: 1.3 }],
 }
 
+// Short mechanical escapement and a struck steel rod. Closely spaced
+// partials give the long tail its slow beat, without a second hammer attack.
+function clockTone(context, tick) {
+  const rate = context.sampleRate
+  const buffer = context.createBuffer(1, Math.floor(rate * (tick ? 0.085 : 2.4)), rate)
+  const out = buffer.getChannelData(0)
+  const partials = tick
+    ? [
+        [1530, 0.39, 135],
+        [2970, 0.23, 91],
+        [520, 0.22, 118],
+      ]
+    : [
+        [196, 0.28, 2.2],
+        [393, 0.18, 2.7],
+        [395.2, 0.11, 3.1],
+        [638, 0.095, 5],
+        [1211, 0.07, 7],
+        [2313, 0.045, 25],
+      ]
+  for (const [hz, amp, loss] of partials) {
+    const omega = (2 * Math.PI * hz) / rate
+    const decay = Math.exp(-loss / rate)
+    let level = amp
+    for (let i = 0; i < out.length; i++) {
+      out[i] += level * Math.sin(i * omega)
+      level *= decay
+    }
+  }
+  for (let i = 0; i < out.length; i++)
+    out[i] *= Math.min(1, i / (rate * (tick ? 0.0006 : 0.004)), (out.length - i - 1) / (rate * 0.02))
+  return buffer
+}
+
 function smooth(param, value, now, seconds = 0.12) {
   param.setTargetAtTime(value, now, seconds)
 }
@@ -302,7 +336,11 @@ export class Soundscape {
   }
 
   oneShot(name, { position, volume, rate = 1, offset = 0, room = false, footPan = 0 }) {
-    const buffer = this.buffers.get(name)
+    let buffer = this.buffers.get(name)
+    if (this.ctx && (name === 'gong' || name === 'tick')) {
+      this.clockSounds ??= {}
+      buffer = this.clockSounds[name] ??= clockTone(this.ctx, name === 'tick')
+    }
     if (!buffer || offset >= buffer.duration) return
 
     const source = this.ctx.createBufferSource()

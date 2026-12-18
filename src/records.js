@@ -118,24 +118,49 @@ export function records(scene, block, animations = []) {
           for (let j = 0; j < 8; j++) g.fillRect(211, 219 + j * 3, 24, 1)
         }
         if (i === 8) {
-          // Hand-printed sleeve: a shutter and its impossible reflection.
-          g.fillStyle = '#111521'
-          g.fillRect(0, 0, 256, 256)
-          g.fillStyle = '#71695e'
-          for (let k = 0; k < 16; k++) g.fillRect(19, 24 + 6 * k, 218, 5)
-          g.fillStyle = '#6b2917'
-          g.fillRect(19, 134, 218, 101)
-          g.fillStyle = '#ffc265'
-          for (const x of [57, 199]) {
+          // A three-colour woodcut of the places on the B side.
+          const ink = '#183539',
+            sun = '#e8532d',
+            paper = '#ffdea0'
+          const circle = (x, y, r, color) => {
+            g.fillStyle = color
             g.beginPath()
-            g.ellipse(x, 172, 23, 30, 0, 0, Math.PI * 2)
+            g.arc(x, y, r, 0, 2 * Math.PI)
             g.fill()
           }
-          g.fillRect(99, 134, 58, 73)
-          for (let j = -4; j <= 4; j++) g.fillRect(125 + j * 12, 218, 6, 6)
-          g.fillStyle = '#191318'
-          for (let j = -2; j <= 2; j++) g.fillRect(126 + j * 11, 134, 4, 73)
-          for (let j = 0; j < 9; j++) g.fillRect(19, 142 + j * 9, 218, 2)
+          g.fillStyle = paper
+          g.fillRect(0, 0, 256, 256)
+          circle(156, 115, 87, sun)
+          circle(156, 115, 74, paper)
+          circle(156, 115, 70, ink)
+          circle(156, 115, 65, paper)
+          g.strokeStyle = ink
+          g.lineWidth = 1.5
+          for (let j = 0; j < 18; j++) {
+            const a = (j * Math.PI) / 9,
+              x = 156 + 76 * Math.cos(a),
+              y = 115 + 76 * Math.sin(a)
+            g.beginPath()
+            g.moveTo(156, 115)
+            g.lineTo(x, y)
+            g.stroke()
+            circle(x, y, 6, ink)
+          }
+          g.fillStyle = ink
+          g.beginPath()
+          g.moveTo(156, 108)
+          g.lineTo(213, 219)
+          g.lineTo(100, 219)
+          g.fill()
+          g.fillRect(0, 197, 256, 59)
+          for (const x of [23, 96]) g.fillRect(x, 116, 10, 91)
+          g.fillRect(5, 111, 120, 11)
+          g.fillRect(14, 131, 103, 7)
+          for (let i = 0; i < 9; i++) circle(24 + 26 * i, 222, 8, i % 2 ? paper : sun)
+          g.font = 'bold 14px Georgia'
+          g.fillStyle = ink
+          g.fillText('MELLOW', 9, 20)
+          g.fillText('MR-09', 9, 36)
           return
         }
         g.fillStyle = '#f9ecc9'
@@ -153,6 +178,11 @@ export function records(scene, block, animations = []) {
       0.13,
     ),
   )
+  // Only the copy in the front window has the special sleeve.
+  function stock() {
+    const index = Math.floor(rand() * 32)
+    return index === 8 ? 24 : index
+  }
   const chrome = m(0xbdbcb5, { metalness: 0.62, roughness: 0.24 })
   const groove = print(768, 768, (g, w, h) => {
     g.fillStyle = '#0e1012'
@@ -325,7 +355,7 @@ export function records(scene, block, animations = []) {
       box(ash, s * 3.21, y, -3.97, 0.68, 0.035, 4.95)
       for (let k = 0; k < 13; k++) {
         const z = -1.72 - k * 0.37
-        box(sleeves[Math.floor(rand() * 32)], s * 2.91, y + 0.18, z, 0.332, 0.33, 0.038, (-s * Math.PI) / 2)
+        box(sleeves[stock()], s * 2.91, y + 0.18, z, 0.332, 0.33, 0.038, (-s * Math.PI) / 2)
       }
     }
     const center = s * 1.67
@@ -340,7 +370,7 @@ export function records(scene, block, animations = []) {
         box(kraft, x, 1.013, front + 0.046, 0.322, 0.363, 0.011).rotation.x = -0.09
         box(black, x, 1.198, front + 0.033, 0.192, 0.063, 0.018)
         mesh(plane, genres[j + (s > 0 ? 3 : 0)], x, 1.198, front + 0.043, 0.181, 0.052, 1)
-        box(sleeves[Math.floor(rand() * 32)], x, 1.013, front + 0.056, 0.322, 0.322, 0.007).rotation.x = -0.09
+        box(sleeves[stock()], x, 1.013, front + 0.056, 0.322, 0.322, 0.007).rotation.x = -0.09
         for (let l = 0; l < 28; l++) {
           const color = [ash, black, kraft, wall, maroon, white][Math.floor(rand() * 6)]
           const z = front + 0.028 - l * 0.0211
@@ -407,8 +437,8 @@ export function records(scene, block, animations = []) {
     if (s < 0) {
       label.userData.moving = true
       label.castShadow = false
-      animations.push((time) => {
-        label.rotation.y = (-time * Math.PI * 10) / 9
+      animations.push((time, story, dt) => {
+        label.rotation.y += ((story.phase === 'sleeve' ? -1 : 1) * dt * Math.PI * 10) / 9
       })
     }
     for (let i = 0; i < 62; i++) {
