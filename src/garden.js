@@ -1,6 +1,6 @@
 import * as T from 'three'
 // Compound sprays, with a different silhouette on each twig.
-export function trees(scene, line, random, block) {
+export function trees(scene, line, random, block, box, post) {
   const c = document.createElement('canvas')
   c.width = c.height = 256
   const g = c.getContext('2d')
@@ -43,35 +43,60 @@ export function trees(scene, line, random, block) {
   const geo = new T.PlaneGeometry(),
     spray = new T.Object3D()
   const locs = [
-    [8.9, -8, 1.15],
-    [8.5, -14, 1.1],
-    [9, -19, 1.29],
-    [8.95, -25, 1.12],
-    [-5.7, -30, 1.16],
-    [12, -30, 1.3],
-    [12, -42, 1.6],
-    [-18, 18, 1.32],
-    [-18, -18, 1.58],
-    [-18, -21, 1.13],
-    [21, -13, 1.47],
-    [21, -17, 1.2],
-    [14, -17, 1.25],
+    [8.9, -8, 1.15, true],
+    [8.5, -14, 1.1, true],
+    [9, -19, 1.29, true],
+    [8.95, -25, 1.12, true],
+    [-5.7, -28.4, 1.12],
+    [12, -27.9, 1.22],
+    [12, -43.1, 1.42],
+    [-18, 18, 1.32, true],
+    [-18, -18, 1.58, true],
+    [-18, -21, 1.13, true],
+    [22.25, -13, 1.47],
+    [21, -17.46, 1.2],
+    [14, -17.46, 1.25],
     [20, 7, 1.1],
     [-21, 5, 1.4],
     [16, 20, 1.6],
     [19, 20, 1.14],
-    [-23, -41, 1.52],
-    [22, -40, 1.24],
+    [-22, -43.9, 1.22],
+    [22, -43.2, 1.16],
     [-19, 30, 1.18],
     [14, 30, 1.52],
     [-22, -11, 1.33],
     [-19, -26, 1.34],
-    [21, -29, 1.36],
+    [21, -27, 1.23],
     [-10, -44, 1.45],
   ]
   const leaves = new T.InstancedMesh(geo, mat, locs.length * 12 * 22)
   let index = 0
-  for (const [x, z, k] of locs) {
+  const castIron = new T.MeshStandardMaterial({ color: 0x434549, metalness: 0.41, roughness: 0.52 })
+  const soil = new T.MeshStandardMaterial({ color: 0x251c17 })
+  for (const [x, z, k, inBed] of locs) {
+    // Slotted tree grates sit flush with the higher riverside paving.
+    if (!inBed) {
+      const level = z < -40.6 ? 0.033 : 0
+      post(x, level + 0.005, z, 0.656, 0.019, soil, 32)
+      for (let j = 0; j < 32; j++) {
+        const theta = (j * Math.PI) / 16
+        const at = (r) => [x + r * Math.sin(theta), level + 0.023, z + r * Math.cos(theta)]
+        box(...at(0.463), 0.034, 0.021, 0.37, castIron, theta)
+        for (const radius of [0.28, 0.456, 0.645]) {
+          const angle = theta + Math.PI / 32
+          box(
+            x + radius * Math.sin(angle),
+            level + 0.022,
+            z + radius * Math.cos(angle),
+            radius * 0.2,
+            0.026,
+            0.029,
+            castIron,
+            angle,
+          )
+        }
+      }
+    }
     block(x, z, 0.32 * k, 0.32 * k)
     line([x, 0, z], [x + 0.13, 2.5 * k, z - 0.1], 0.139 * k, bark, 9)
     for (let i = 0; i < 12; i++) {

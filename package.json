@@ -4,6 +4,7 @@
   "description": "A first-person WebGL walk through a Tokyo shopping street after rain.",
   "scripts": {
     "test": "node test.mjs",
+    "test:clearance": "node test-clearance.mjs",
     "test:walk": "node test-walk.mjs",
     "dev": "vite",
     "build": "vite build && node portable.mjs",

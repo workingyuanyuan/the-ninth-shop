@@ -122,11 +122,12 @@ function weather(ctx, w, h, n) {
   ctx.fillRect(0, 0, w, h)
 }
 
-function drinks(red) {
-  return artwork(
-    'drinks' + red,
-    1040,
-    730,
+function drinks(g, red) {
+  // One atlas for the eight wraps, temperature rails and illuminated keys.
+  const labels = artwork(
+    'drinks',
+    2048,
+    208,
     (c) => {
       const cans = [
         ['珈琲', '#45261c', '#f9dca4', 'BLACK'],
@@ -138,64 +139,128 @@ function drinks(red) {
         ['ミルク', '#f9f3e3', '#145692', 'MILK'],
         ['サイダー', '#0c538b', '#f5ffdf', '清涼飲料水'],
       ]
-      for (let row = 0; row < 3; row++) {
-        const y = row * 244
-        const bg = c.createLinearGradient(0, y, 0, y + 244)
-        for (const [p, v] of [
-          [0, '#837e70'],
-          [0.14, '#fff4ca'],
-          [0.6, '#fffff2'],
-          [0.72, '#9c9985'],
-          [0.76, '#fff3de'],
-          [1, '#757973'],
-        ])
-          bg.addColorStop(p, v)
-        c.fillStyle = bg
-        c.fillRect(0, y, 1040, 244)
-        for (let i = 0; i < 10; i++) {
-          const x = 52 + i * 104
-          const [title, col, ink, sub] = cans[(Math.floor(i * 0.82) + row * 3 + (red ? 3 : 0)) % 8]
+
+      for (const [i, [title, col, ink, sub]] of cans.entries()) {
+        c.save()
+        c.translate(i * 256 + 128, 0)
+        c.fillStyle = col
+        c.fillRect(-128, 0, 256, 160)
+        c.fillStyle = ink
+        for (const y of [7, 10, 149, 152]) c.fillRect(-128, y, 256, 1)
+        for (let j = 0; j < 3; j++) {
           c.save()
-          c.translate(x, y + 163)
-          c.scale(1, (i + row) % 4 ? 1 : 0.78)
-          c.fillStyle = '#77796c'
-          c.fillRect(-34, -140, 68, 140)
-          c.fillStyle = col
-          c.fillRect(-35, -135, 70, 130)
-          c.fillStyle = ink
+          c.globalAlpha = 0.18
           c.beginPath()
-          c.arc(0, -93, 21, 0, Math.PI * 2)
-          c.fill()
-          print(c, sub, 0, -88, 16, col, 39, true)
-          print(c, title, 0, -48, 24, ink, 69, true)
-          print(c, '250 ml', 0, -19, 10, ink, 54)
-          const gloss = c.createLinearGradient(-35, 0, 35, 0)
-          for (const [p, v] of [
-            [0, '#090400ad'],
-            [0.24, '#fffde37a'],
-            [0.5, '#ffffff00'],
-            [0.94, '#13050088'],
-            [1, '#ffffff55'],
-          ])
-            gloss.addColorStop(p, v)
-          c.fillStyle = gloss
-          c.fillRect(-35, -140, 70, 140)
+          c.moveTo(-128, 100 + j * 10)
+          c.bezierCurveTo(-80, 182 + j * 10, 60, 14 + j * 10, 128, 100 + j * 10)
+          c.strokeStyle = ink
+          c.lineWidth = 6
+          c.stroke()
           c.restore()
-          c.fillStyle = row === 2 && i < 4 ? '#b33214' : '#105081'
-          c.fillRect(x - 50, y + 168, 100, 23)
-          print(c, row === 2 && i < 4 ? 'あたたかい' : 'つめたい', x, y + 186, 16, '#fff', 96)
-          c.fillStyle = '#272522'
-          c.beginPath()
-          c.ellipse(x, y + 216, 37, 17, 0, 0, Math.PI * 2)
-          c.fill()
-          c.fillStyle = i === 8 && row === 1 ? '#b23a25' : '#f9d769'
-          c.fillRect(x - 25, y + 205, 50, 20)
-          print(c, i === 8 && row === 1 ? '売切' : '¥100', x, y + 221, 15, '#34210b', 48)
         }
+        c.beginPath()
+        c.arc(0, 50, 27, 0, Math.PI * 2)
+        c.fill()
+        print(c, sub, 0, 56, 19, col, 48, true)
+        print(c, title, 0, 109, 30, ink, 84, true)
+        print(c, '250 ml', 0, 138, 13, ink, 56)
+        c.fillStyle = ink
+        c.fillRect(72, 67, 42, 68)
+        c.fillStyle = col
+        for (let j = 0; j < 15; j++) c.fillRect(77, 72 + j * 3, 32, 1 + (j % 2))
+        for (let j = 0; j < 15; j++) c.fillRect(-106, 36 + j * 5, 39 - (j % 4) * 4, 2)
+        const gloss = c.createLinearGradient(-65, 0, 65, 0)
+        for (const [pos, color] of [
+          [0, '#160802b0'],
+          [0.31, '#fff9d342'],
+          [0.43, '#ffffff00'],
+          [0.8, '#250f0166'],
+          [1, '#251200b0'],
+        ])
+          gloss.addColorStop(pos, color)
+        c.fillStyle = gloss
+        c.fillRect(-65, 0, 130, 160)
+        c.restore()
       }
+      for (const [i, title] of ['つめたい', 'あたたかい', '¥100', '売切'].entries()) {
+        c.fillStyle = ['#105081', '#b33214', '#ffdc64', '#c62a13'][i]
+        c.fillRect(i * 192, 160, 192, 48)
+        print(c, title, 96 + i * 192, 196, 32, i === 2 ? '#341c0a' : '#fff', 167)
+      }
+    },
+    0.73,
+  )
+  const wraps = cansGeometry()
+  function cansGeometry() {
+    // Place the label seam against the back wall.
+    const can = new T.CylinderGeometry(0.035, 0.035, 1, 16, 1, true, Math.PI)
+    return Array.from({ length: 12 }, (_, i) => {
+      const tile = (i < 8 ? can : plane).clone()
+      const uv = tile.attributes.uv
+      for (let j = 0; j < uv.count; j++) {
+        const u = uv.getX(j),
+          v = uv.getY(j)
+        if (i < 8) uv.setXY(j, (i * 256 + 2 + 252 * u) / 2048, (51 + 154 * v) / 208)
+        else uv.setXY(j, ((i - 8) * 192 + 3 + 186 * u) / 2048, (3 + 42 * v) / 208)
+      }
+      return tile
+    })
+  }
+  const backing = artwork(
+    'can lighting',
+    16,
+    128,
+    (c) => {
+      const bg = c.createLinearGradient(0, 0, 0, 128)
+      for (const [p, v] of [
+        [0, '#95876c'],
+        [0.15, '#fff4ca'],
+        [0.65, '#fffff2'],
+        [1, '#8d846c'],
+      ])
+        bg.addColorStop(p, v)
+      c.fillStyle = bg
+      c.fillRect(0, 0, 16, 128)
     },
     0.85,
   )
+  const glass = new T.MeshStandardMaterial({
+    color: 0xd6f8ff,
+    transparent: true,
+    opacity: 0.095,
+    depthWrite: false,
+    roughness: 0.13,
+    metalness: 0.26,
+  })
+  for (const s of [-1, 1]) {
+    box(g, steel, s * 0.53, 1.32, 0.42, 0.02, 0.766, 0.105)
+    box(g, chrome, 0, 1.32 + s * 0.374, 0.42, 1.047, 0.018, 0.105)
+  }
+  for (let row = 0; row < 3; row++) {
+    const y = 1.685 - row * 0.243
+    panel(g, backing, 0, y - 0.083, 0.381, 1.04, 0.166)
+    panel(g, glass, 0, y - 0.083, 0.464, 1.04, 0.166)
+    box(g, chrome, 0, y - 0.204, 0.418, 1.04, 0.078, 0.084)
+    box(g, iron, 0, y - 0.167, 0.422, 1.04, 0.005, 0.086)
+    for (let i = 0; i < 10; i++) {
+      const x = (i - 4.5) * 0.104
+      const id = (Math.floor(i * 0.82) + row * 3 + (red ? 3 : 0)) % 8
+      const h = id === 0 || id === 6 ? 0.105 : 0.135
+      const can = mesh(g, wraps[id], labels, x, y - 0.158 + h / 2, 0.422)
+      can.scale.y = h
+      can.rotation.y = 0.1 * Math.sin(row + i * 7)
+      cylinder(g, chrome, x, y - 0.161, 0.422, 0.035, 0.032, 0.006, 16)
+      cylinder(g, chrome, x, y - 0.154 + h, 0.422, 0.032, 0.035, 0.008, 16)
+      cylinder(g, steel, x, y - 0.149 + h, 0.422, 0.033, 0.033, 0.003, 16)
+      const hot = row === 2 && i < 4
+      mesh(g, wraps[hot ? 9 : 8], labels, x, y - 0.181, 0.461).scale.set(0.101, 0.023, 1)
+      const button = cylinder(g, rubber, x, y - 0.216, 0.465, 0.036, 0.039, 0.011, 14)
+      button.rotation.x = Math.PI / 2
+      button.scale.z = 0.49
+      box(g, steel, x, y - 0.216, 0.471, 0.057, 0.023, 0.007)
+      mesh(g, wraps[i === 8 && row === 1 ? 11 : 10], labels, x, y - 0.216, 0.475).scale.set(0.051, 0.019, 1)
+    }
+  }
 }
 
 export function vending(scene, x, y, z, yaw, variant = 0) {
@@ -223,7 +288,7 @@ export function vending(scene, x, y, z, yaw, variant = 0) {
   panel(g, door, 0, 0.95, 0.347, 1.196, 1.732)
   box(g, steel, 0, 1.32, 0.354, 1.118, 0.805, 0.03)
   box(g, iron, 0, 1.32, 0.369, 1.08, 0.765, 0.02)
-  panel(g, drinks(red), 0, 1.32, 0.38, 1.04, 0.73)
+  drinks(g, red)
   for (const a of [-1, 1]) {
     const side = artwork('side' + red, 620, 1740, (c) => {
       c.fillStyle = enamel
@@ -264,10 +329,9 @@ export function vending(scene, x, y, z, yaw, variant = 0) {
 const tire = new T.TorusGeometry(0.316, 0.021, 7, 36)
 const rim = new T.TorusGeometry(0.293, 0.01, 5, 36)
 const mudguard = new T.TorusGeometry(0.35, 0.015, 5, 20, Math.PI * 0.92)
-export function bike(scene, x, y, z, yaw) {
+export function bike(scene, x, y, z, yaw, paint = '#304d4c') {
   const g = group(scene, x, y, z, yaw, 'bike')
-  const paint = '#304d4c',
-    leather = '#512f21'
+  const leather = '#512f21'
   for (const a of [-0.535, 0.535]) {
     mesh(g, tire, rubber, a, 0.337, 0)
     mesh(g, rim, chrome, a, 0.337, 0)

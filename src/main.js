@@ -1,3 +1,4 @@
+import { salonMirrors } from './mirrors'
 import { transit } from './transit'
 import * as T from 'three'
 import { street, batch } from './street'
@@ -24,17 +25,18 @@ async function run() {
   const blocks = [],
     block = (x, z, w, d) => blocks.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2])
   const { train, city, animations } = await street(scene, block)
+  const mirrors = salonMirrors(scene, low)
   batch(scene)
   const probes = await bake(scene)
   const traffic = transit()
-  scene.add(train, city.ferry, traffic.root)
+  scene.add(train, city.ferry, traffic.root, ...mirrors)
   const key = await light(scene, probes, low)
   const reflected = new T.WebGLRenderTarget(1, 1, {
     type: T.HalfFloatType,
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
   })
-  const ground = await road(scene, reflected)
+  const ground = await road(scene, reflected, city.ferry)
   const target = new T.WebGLRenderTarget(1, 1, {
     type: T.HalfFloatType,
     samples: low ? 0 : 4,
@@ -94,7 +96,9 @@ async function run() {
     if (train.visible || trainWasVisible) renderer.shadowMap.needsUpdate = true
     trainWasVisible = train.visible
     camera.updateMatrixWorld()
+    camera.layers.disable(2)
     ground.reflect(renderer, camera, time)
+    if (Math.abs(player.z - 15.5) < 4.3 && player.x < -3.4 && player.x > -12.3) camera.layers.enable(2)
     renderer.setRenderTarget(target)
     renderer.render(scene, camera)
     finish(camera, adapt, !!hdr)
@@ -104,7 +108,21 @@ async function run() {
     }
     requestAnimationFrame(draw)
   }
-  if (import.meta.env.DEV) window.studio = { camera, player, sound, scene, renderer, probes, blocks }
+  if (import.meta.env.DEV)
+    window.studio = {
+      THREE: T,
+      camera,
+      player,
+      sound,
+      scene,
+      renderer,
+      probes,
+      blocks,
+      traffic,
+      train,
+      city,
+      mirrors,
+    }
   draw(last)
   $('#load').remove()
 }

@@ -1,3 +1,4 @@
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
 // Local front is +Z. The listening room sits behind a pair of display windows.
 export function records(scene, block, animations = []) {
@@ -34,7 +35,7 @@ export function records(scene, block, animations = []) {
     c.width = w
     c.height = h
     const g = c.getContext('2d')
-    draw(g)
+    draw(g, w, h)
     const map = new T.CanvasTexture(c)
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = 8
@@ -108,6 +109,19 @@ export function records(scene, block, animations = []) {
           12,
           41,
         )
+        if (i % 2) {
+          g.fillStyle = i % 3 ? '#b52718' : '#efe3bf'
+          g.fillRect(208, 0, 33, 256)
+          g.fillStyle = i % 3 ? '#fce5c2' : '#30231c'
+          g.font = 'bold 19px serif'
+          ;[...'限定盤夏の名曲'].forEach((t, j) => g.fillText(t, 215, 34 + j * 24))
+          for (let j = 0; j < 8; j++) g.fillRect(211, 219 + j * 3, 24, 1)
+        }
+        g.fillStyle = '#f9ecc9'
+        g.fillRect(6, 184, 53, 25)
+        g.font = 'bold 13px monospace'
+        g.fillStyle = '#48372b'
+        g.fillText('¥' + ((i % 7) * 250 + 800), 10, 201)
         g.font = '14px monospace'
         g.fillText('STEREO   •   MR 0' + (71 + i), 12, 240)
         for (let j = 0; j < 9000; j++) {
@@ -118,6 +132,140 @@ export function records(scene, block, animations = []) {
       0.13,
     ),
   )
+  const chrome = m(0xbdbcb5, { metalness: 0.62, roughness: 0.24 })
+  const groove = print(768, 768, (g, w, h) => {
+    g.fillStyle = '#0e1012'
+    g.fillRect(0, 0, w, h)
+    g.translate(w / 2, h / 2)
+    for (let r = 111; r < 378; r += 1.29) {
+      g.strokeStyle = r % 49 < 3 ? '#141415' : rand() > 0.5 ? '#29272a' : '#201f1d'
+      g.beginPath()
+      g.arc(0, 0, r, 0, 2 * Math.PI)
+      g.stroke()
+    }
+    const gloss = g.createConicGradient(0.4, 0, 0)
+    for (let j = 0; j <= 8; j++) gloss.addColorStop(j / 8, j % 4 === 1 ? '#ddd5b633' : '#2a160000')
+    g.fillStyle = gloss
+    g.fillRect(-384, -384, 768, 768)
+  })
+  groove.roughness = 0.24
+  const spin = print(
+    384,
+    384,
+    (g, w, h) => {
+      g.fillStyle = '#912818'
+      g.fillRect(0, 0, w, h)
+      g.fillStyle = '#f0d7a5'
+      g.textAlign = 'center'
+      g.font = 'bold 50px Georgia'
+      g.fillText('Mellow', 192, 99)
+      g.font = 'bold 18px monospace'
+      g.fillText('STEREO     33⅓ RPM', 192, 137)
+      g.fillText('A                  MR-212', 192, 198)
+      for (let i = 0; i < 5; i++) g.fillRect(108 + i * 7, 247 + i * 12, 168 - i * 14, 4)
+    },
+    0.16,
+  )
+  const vu = print(
+    512,
+    184,
+    (g, w, h) => {
+      const fade = g.createLinearGradient(0, 0, 0, h)
+      fade.addColorStop(0, '#936137')
+      fade.addColorStop(0.4, '#f4d69a')
+      fade.addColorStop(1, '#cf9652')
+      g.fillStyle = fade
+      g.fillRect(0, 0, w, h)
+      g.translate(256, 455)
+      g.lineWidth = 5
+      g.strokeStyle = '#281e19'
+      g.textAlign = 'center'
+      g.font = 'bold 15px Georgia'
+      for (let j = -24; j < 25; j++) {
+        g.save()
+        g.rotate(j * 0.0209)
+        g.fillStyle = j > 11 ? '#b52118' : '#241a13'
+        g.fillRect(-1, -375, 3, j % 4 ? 12 : 26)
+        if (j % 4 === 0) g.fillText(String(j / 4 - 3), 0, -382)
+        g.restore()
+      }
+      g.font = '28px Georgia'
+      g.fillText('VU', 0, -300)
+    },
+    0.32,
+  )
+  const face = print(
+    1024,
+    332,
+    (g, w, h) => {
+      g.fillStyle = '#b9b2a1'
+      g.fillRect(0, 0, w, h)
+      for (let i = 0; i < h; i++) {
+        g.fillStyle = rand() < 0.5 ? '#fff1dc29' : '#39210912'
+        g.fillRect(0, i, w, 1)
+      }
+      g.textAlign = 'center'
+      g.font = 'bold 11px sans-serif'
+      g.fillStyle = '#231f1b'
+      ;['VOLUME', 'BASS', 'MID', 'TREBLE', 'BALANCE', 'TAPE', 'MODE', 'INPUT', 'LEVEL'].forEach((s, i) => {
+        const u = 512 + (i - 4) * 109
+        g.fillText(s, u, 308)
+        for (let j = -8; j <= 8; j++) {
+          g.save()
+          g.translate(u, 254)
+          g.rotate(j * 0.29)
+          g.fillRect(-1, i === 0 || i === 8 ? -68 : -36, 2, 6)
+          g.restore()
+        }
+      })
+      g.fillText('M E L L O W     •     S T E R E O      A M P L I F I E R      M A - 7 5 0', 512, 15)
+    },
+    0.07,
+  )
+  function veneer(material, base) {
+    material.map = print(1024, 512, (g, w, h) => {
+      g.fillStyle = base
+      g.fillRect(0, 0, w, h)
+      for (let k = 0; k < 4600; k++) {
+        const x = rand() * w,
+          y = rand() * h
+        g.strokeStyle = rand() < 0.43 ? '#fdf5bc16' : '#31160825'
+        g.lineWidth = 0.4 + rand() * 1.3
+        g.beginPath()
+        g.moveTo(x, y)
+        g.quadraticCurveTo(x - 55, y + 3 * Math.cos(y * 0.11), x - rand() * 430, y + 6 * rand())
+        g.stroke()
+      }
+      const shade = g.createLinearGradient(0, 0, 0, h)
+      shade.addColorStop(0, '#23160977')
+      shade.addColorStop(0.08, '#23160905')
+      shade.addColorStop(0.7, '#34180108')
+      shade.addColorStop(1, '#22120866')
+      g.fillStyle = shade
+      g.fillRect(0, 0, w, h)
+    }).map
+    material.color.set(0xffffff)
+    material.roughness = 0.42
+  }
+  veneer(ash, '#b4865a')
+  veneer(oak, '#94532e')
+  const genres = ['歌 謡 曲', 'JAZZ', '和 モ ノ', 'ROCK', 'SOUL', 'CLASSIC'].map((name) =>
+    print(
+      320,
+      91,
+      (g, w, h) => {
+        g.fillStyle = '#e6ce98'
+        g.fillRect(0, 0, w, h)
+        g.fillStyle = '#34231a'
+        g.textAlign = 'center'
+        g.font = 'bold 43px Georgia'
+        g.fillText(name, 160, 60, 282)
+      },
+      0.09,
+    ),
+  )
+  const rounded = (m, x, y, z, w, h, d, r = 0.014) =>
+    mesh(new RoundedBoxGeometry(w, h, d, 1, r), m, x, y, z, 1, 1, 1)
   const planks = print(1024, 1024, (g) => {
     for (let i = 0; i < 24; i++) {
       g.fillStyle = palette[8]
@@ -155,22 +303,31 @@ export function records(scene, block, animations = []) {
         box(sleeves[Math.floor(rand() * 32)], s * 2.91, y + 0.18, z, 0.332, 0.33, 0.038, (-s * Math.PI) / 2)
       }
     }
-    solid(oak, s * 1.67, 0.44, -3.1, 1.04, 0.8, 2.66)
+    const center = s * 1.67
+    solid(oak, center, 0.463, -3.1, 1.065, 0.738, 2.66)
+    box(black, center, 0.066, -3.1, 0.96, 0.126, 2.52)
+    for (const dx of [-0.53, -0.171, 0.171, 0.53]) box(ash, center + dx, 0.87, -3.1, 0.022, 0.22, 2.66)
+    for (const z of [-1.77, -4.43]) box(ash, center, 0.852, z, 1.09, 0.221, 0.027)
     for (let j = 0; j < 3; j++) {
-      let x = s * 1.67 + (j - 1) * 0.338
-      for (let k = 0; k < 96; k++)
-        box(
-          [ash, black, kraft, wall, maroon, white][Math.floor(rand() * 6)],
-          x,
-          0.918 + rand() * 0.017,
-          -1.88 - k * 0.026,
-          0.319,
-          0.32,
-          0.025,
-        ).rotation.x = -0.083
-      for (let k = 0; k < 4; k++)
-        box(sleeves[Math.floor(rand() * 32)], x, 0.994, -1.84 - k * 0.64, 0.32, 0.32, 0.012).rotation.x =
-          -0.115
+      const x = center + (j - 1) * 0.35
+      for (let k = 0; k < 4; k++) {
+        const front = -1.903 - k * 0.632
+        box(kraft, x, 1.013, front + 0.046, 0.322, 0.363, 0.011).rotation.x = -0.09
+        box(black, x, 1.198, front + 0.033, 0.192, 0.063, 0.018)
+        mesh(plane, genres[j + (s > 0 ? 3 : 0)], x, 1.198, front + 0.043, 0.181, 0.052, 1)
+        box(sleeves[Math.floor(rand() * 32)], x, 1.013, front + 0.056, 0.322, 0.322, 0.007).rotation.x = -0.09
+        for (let l = 0; l < 28; l++) {
+          const color = [ash, black, kraft, wall, maroon, white][Math.floor(rand() * 6)]
+          const z = front + 0.028 - l * 0.0211
+          box(color, x, 0.99 + rand() * 0.019, z, 0.313, 0.31, 0.013).rotation.x = -0.13
+          box(kraft, x, 0.99, z - 0.008, 0.313, 0.305, 0.003).rotation.x = -0.13
+        }
+      }
+      box(gold, x, 0.78, -1.747, 0.198, 0.075, 0.011)
+      mesh(plane, genres[j + (s > 0 ? 3 : 0)], x, 0.78, -1.74, 0.174, 0.054, 1)
+      box(ash, x, 0.427, -1.761, 0.331, 0.574, 0.037)
+      box(black, x, 0.573, -1.731, 0.132, 0.035, 0.031)
+      box(gold, x, 0.581, -1.714, 0.139, 0.022, 0.013)
     }
     for (let j = 0; j < 3; j++) box(lamp, s * 1.78, 3.125, -1.18 - j * 2.18, 0.051, 0.06, 1.36)
     solid(black, 2.72 * s, 1.16, -6.12, 0.69, 2.23, 0.73)
@@ -182,25 +339,60 @@ export function records(scene, block, animations = []) {
   }
   solid(oak, 0, 0.56, -5.21, 3.53, 1.06, 0.71)
   box(black, 0, 1.1, -5.21, 3.64, 0.067, 0.83)
+  for (let j = -2; j <= 2; j++) {
+    const x = j * 0.67
+    box(ash, x, 0.56, -4.844, 0.655, 0.93, 0.038)
+    box(oak, x, 0.56, -4.819, 0.559, 0.84, 0.022)
+    box(gold, x, 0.862, -4.798, 0.165, 0.025, 0.032)
+  }
+  box(ash, 0, 1.099, -4.79, 3.62, 0.036, 0.019)
+  for (const s of [-1, 1]) {
+    mesh(new T.TorusGeometry(0.103, 0.009, 6, 28, Math.PI), black, s * 1.43, 0.805, -4.733, 1, 1, 1)
+    box(chrome, s * 1.43, 0.902, -4.77, 0.029, 0.025, 0.118)
+    for (const k of [-1, 1]) {
+      box(chrome, s * 1.43 + k * 0.103, 0.762, -4.733, 0.012, 0.096, 0.014)
+      for (let j = 0; j < 3; j++)
+        mesh(
+          vinyl,
+          j === 1 ? chrome : black,
+          s * 1.43 + k * (0.102 - j * 0.013),
+          0.699,
+          -4.733,
+          0.35,
+          1,
+          0.35,
+        ).rotation.z = Math.PI / 2
+    }
+    const cord = new T.CatmullRomCurve3([
+      new T.Vector3(s * 1.43 + 0.1, 0.68, -4.733),
+      new T.Vector3(s * 1.43, 0.349, -4.677),
+      new T.Vector3(s * 1.15, 0.31, -4.73),
+      new T.Vector3(s * 1.08, 0.849, -4.781),
+    ])
+    mesh(new T.TubeGeometry(cord, 36, 0.004, 6), black, 0, 0, 0, 1, 1, 1)
+  }
   // Belt drives, pickup arms and a central stereo receiver.
   for (const s of [-1, 1]) {
     const x = s * 1.12
-    box(ash, x, 1.21, -5.21, 0.83, 0.151, 0.59)
+    rounded(ash, x, 1.21, -5.21, 0.83, 0.151, 0.59)
     box(black, x, 1.29, -5.21, 0.804, 0.021, 0.565)
     mesh(vinyl, gold, x - 0.07, 1.31, -5.21, 1.45, 1.6, 1.45)
-    mesh(vinyl, black, x - 0.07, 1.333, -5.21, 1.4, 1.3, 1.4)
-    mesh(vinyl, s < 0 ? maroon : kraft, x - 0.07, 1.349, -5.21, 0.44, 1, 0.44)
-    if (s === -1) {
-      const mark = box(kraft, x - 0.07, 1.36, -5.21, 0.042, 0.003, 0.012)
-      mark.userData.moving = true
-      mark.castShadow = false
+    mesh(vinyl, groove, x - 0.07, 1.333, -5.21, 1.4, 1.3, 1.4)
+    const label = mesh(vinyl, s < 0 ? spin : kraft, x - 0.07, 1.35, -5.21, 0.44, 0.5, 0.44)
+    if (s < 0) {
+      label.userData.moving = true
+      label.castShadow = false
       animations.push((time) => {
-        const angle = (time * Math.PI * 10) / 9
-        mark.rotation.y = -angle
-        mark.position.x = x - 0.07 + 0.037 * Math.cos(angle)
-        mark.position.z = -5.21 + 0.037 * Math.sin(angle)
+        label.rotation.y = (-time * Math.PI * 10) / 9
       })
     }
+    for (let i = 0; i < 62; i++) {
+      const a = (i * Math.PI) / 31
+      box(chrome, x - 0.07 + 0.224 * Math.cos(a), 1.31, -5.21 + 0.224 * Math.sin(a), 0.003, 0.014, 0.012, -a)
+    }
+    for (let j = 0; j < 6; j++) box(black, x - 0.276 + j * 0.052, 1.212, -4.911, 0.032, 0.012, 0.009)
+    box(gold, x + 0.178, 1.217, -4.911, 0.254, 0.033, 0.011)
+    for (let j = 0; j < 18; j++) box(black, x + 0.074 + j * 0.012, 1.217, -4.904, 0.006, 0.012, 0.003)
     mesh(vinyl, gold, x - 0.07, 1.37, -5.21, 0.039, 1.61, 0.039)
     mesh(vinyl, gold, x + 0.28, 1.345, -5.38, 0.362, 4.71, 0.362)
     box(gold, x + 0.204, 1.392, -5.212, 0.016, 0.016, 0.36, -0.421)
@@ -210,17 +402,18 @@ export function records(scene, block, animations = []) {
   }
   box(black, 0, 1.326, -5.2, 1.1, 0.38, 0.569)
   box(gold, 0, 1.329, -4.91, 1.1, 0.359, 0.035)
+  mesh(plane, face, 0, 1.329, -4.891, 1.098, 0.355, 1)
   for (let j = -1; j <= 1; j += 2) {
     box(black, j * 0.25, 1.39, -4.883, 0.429, 0.153, 0.029)
-    box(lamp, j * 0.25, 1.39, -4.866, 0.394, 0.126, 0.013)
-    for (let k = 0; k < 15; k++)
-      box(black, j * 0.25 + (k - 7) * 0.023, 1.42, -4.857, 0.004, k % 5 ? 0.023 : 0.048, 0.007)
+    mesh(plane, vu, j * 0.25, 1.39, -4.859, 0.394, 0.126, 1)
+
     box(maroon, j * 0.25, 1.378, -4.856, 0.008, 0.096, 0.006).rotation.z = j * 0.36
   }
   for (let i = -4; i <= 4; i++) {
     const r = Math.abs(i) === 4 ? 0.391 : 0.158
-    mesh(vinyl, black, i * 0.117, 1.233, -4.86, r, 3.32, r).rotation.x = Math.PI / 2
+    mesh(vinyl, chrome, i * 0.117, 1.233, -4.86, r, 3.32, r).rotation.x = Math.PI / 2
   }
+  for (let i = -4; i <= 4; i++) box(black, i * 0.117, 1.248, -4.829, 0.004, 0.016, 0.002)
   for (let k = -10; k <= 10; k++) box(felt, k * 0.036, 1.52, -5.2, 0.02, 0.01, 0.289)
   box(ash, 0, 2.94, -0.1, 7.5, 0.76, 0.38)
   mesh(plane, sign, 0, 2.94, 0.097, 7.38, 0.676, 1)

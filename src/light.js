@@ -23,12 +23,29 @@ export async function light(scene, probes, low) {
       vertexShader: `varying vec3 ray;
   void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.);}`,
       fragmentShader: `uniform sampler2D image; uniform vec3 sun; varying vec3 ray;
+  // Blend four horizon views before each projection reaches its edges.
+  // The cap uses a planar chart around the zenith with no angular singularity.
+  vec3 horizon(vec3 d,vec2 axis,float base,float offset,float sat){
+    vec2 side=vec2(-axis.y,axis.x);
+    float a=atan(dot(d.xz,side),max(.01,dot(d.xz,axis)));
+    vec2 uv=vec2(base+.425*a,offset+.725*asin(clamp(d.y,-.01,.89)));
+    vec3 c=texture2D(image,clamp(uv,vec2(.006,.075),vec2(.994,.99))).rgb;
+    return mix(c,c.bgr*vec3(.50,.82,1.08),sat);
+  }
   void main(){
-    vec3 d=normalize(ray);float a=atan(d.x,-d.z);
-    float u=.54-.45*sin(a+.065);
-    float away=smoothstep(.1,1.,d.z);
-    vec3 c=texture2D(image,vec2(1.-u,.053+asin(d.y)*.76+away*.36)).rgb;
-    c=mix(c,c.bgr*vec3(.42,.81,1.1),away*.72);
+    vec3 d=normalize(ray);
+    vec2 dir=d.xz/max(.01,length(d.xz));
+    vec2 f=vec2(-.06486,-.9979),e=vec2(-f.y,f.x);
+    vec2 v=vec2(dot(dir,f),dot(dir,e));
+    vec4 w=smoothstep(vec4(.49),vec4(.87),vec4(v,-v));
+    vec3 band=horizon(d,f,.46,.068,0.)*w.x+
+       horizon(d,e,.55,.216,.30)*w.y+
+       horizon(d,-f,.46,.317,.66)*w.z+
+       horizon(d,-e,.50,.197,.22)*w.w;
+    band/=max(.001,dot(w,vec4(1.)));
+    vec2 capUV=vec2(.475,.733)+d.xz/(1.+max(0.,d.y))*vec2(.43,.405);
+    vec3 cap=texture2D(image,capUV).rgb;
+    vec3 c=mix(band,cap,smoothstep(.39,.745,d.y));
     float r=length(d-sun);
     c*=vec3(1.5,1.65,1.9)+vec3(2.6,1.64,1.1)*exp(-r*3.);
     c+=vec3(1.,.42,.095)*(.022/(.012+r*r)*exp(-r*3.)+82.*(1.-smoothstep(.0105,.0125,r)));

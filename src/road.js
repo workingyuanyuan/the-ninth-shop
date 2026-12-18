@@ -1,4 +1,5 @@
 import { outdoor } from './light'
+import { machines } from './layout'
 import { asset } from './assets'
 import * as T from 'three'
 // CPU and shader sample the same periodic wetness field.
@@ -40,10 +41,14 @@ export function puddle(x, z) {
     j = Math.floor(z * 64) & 1023
   const paved =
     (x < -2.43 && x > -5.25 && ((z > -26 && z < -11) || (z > -3 && z < 19))) ||
-    (x > 2.43 && x < 5 && z > 0 && z < 23)
+    (x > 2.43 && x < 5 && z > 0 && z < 23) ||
+    z > 30.53 ||
+    (Math.abs(x + 21.85) < 1.325 && Math.abs(z - 0.4) < 2.215) ||
+    machines.some(([mx, mz]) => Math.abs(x - mx + 0.31) < 1.085 && Math.abs(z - mz - 0.147) < 0.54) ||
+    (Math.abs(x + 18) < 2.57 && Math.abs(z - 15.06) < 1.29)
   return !(x > 5 && x < 24 && z < 0 && z > -28) && !paved && z > -40.6 && wet.image.data[i + j * 1024] > 125
 }
-export async function road(scene, target) {
+export async function road(scene, target, ferry) {
   const asphalt = await new T.TextureLoader().loadAsync(asset('asphalt.webp'))
   asphalt.wrapS = asphalt.wrapT = T.RepeatWrapping
   asphalt.anisotropy = 8
@@ -55,6 +60,7 @@ export async function road(scene, target) {
     Object.assign(s.uniforms, {
       mirror: { value: target.texture },
       project: { value: matrix },
+      vessel: { value: ferry.position },
       wet: { value: wet },
       asphalt: { value: asphalt },
       time,
@@ -62,7 +68,7 @@ export async function road(scene, target) {
     })
     s.fragmentShader =
       `uniform sampler2D wet,asphalt,mirror;
-  uniform mat4 project; uniform float time; uniform vec3 foot;
+  uniform mat4 project; uniform float time; uniform vec3 foot,vessel;
   float ring(vec2 p,float age){
     float r=length(p)-age*.56;
     return sin(r*160.)*exp(-abs(r)*31.)*(1.-smoothstep(.05,.88,age));
@@ -116,10 +122,16 @@ export async function road(scene, target) {
     delta.y*=2.;
     delta+=man*(metal-.55)*.06;
     float lod=mix(3.65,.36,pool)+.45*(.5-h);
+    float wake=0.;
     if(q.y< -46.){
       vec2 swell=texture2D(wet,q*vec2(.012,.093)+time*vec2(.003,.014)).rr-.5;
       float chop=texture2D(wet,q*vec2(.056,.35)-time*vec2(.04,.076)).r-.5;
       delta=vec2(.022*chop,.115*swell.x+.052*chop);
+      float trail=vessel.x+7.45-q.x;
+      float side=abs(q.y-vessel.z);
+      float phase=side-trail*.254;
+      wake=smoothstep(0.,3.,trail)*(1.-smoothstep(8.,34.,trail))*exp(-abs(phase)*1.81);
+      delta.y+=.044*wake*sin(phase*12.+chop*6.);
       lod=.92;
     }
     vec2 mUV=clamp(uv+delta,.002,.998);
@@ -132,7 +144,7 @@ export async function road(scene, target) {
     float fresnel=pow(1.-max(0.,V.y),4.);
     float weight=mix(.105+.26*h,.94,pool)*(.18+.80*fresnel);
     outgoingLight=outgoingLight*diffuseRoad*(1.-weight)+refl*weight;
-    if(q.y< -46.)outgoingLight=vec3(.014,.035,.052)+refl*(.26+.56*fresnel);
+    if(q.y< -46.)outgoingLight=vec3(.014,.035,.052)+refl*(.26+.56*fresnel)+wake*(.04+.4*a)*vec3(.83,.88,.94);
     #include <opaque_fragment>
   `,
       )

@@ -289,18 +289,177 @@ export function cafe(scene, block) {
         if (b === side)
           box(wood, x + a * 0.185, 0.626, z + b * 0.208, 0.04, 0.49, 0.04).rotation.x = side * 0.12
       }
+    for (const sign of [-1, 1]) {
+      box(wood, x + 0.185 * sign, 0.221, z, 0.023, 0.033, 0.362)
+      box(wood, x, 0.194, z + 0.181 * sign, 0.37, 0.033, 0.023)
+      for (const t of [-1, 1]) {
+        cyl(brass, x + 0.185 * sign, 0.049, z + 0.181 * t, 0.029, 0.034, 0.028, 8).rotation.y = pi / 8
+        cyl(brass, x + 0.185 * sign, 0.195, z + 0.202 * t, 0.006, 0.004, 0.006, 8).rotation.x = pi / 2
+      }
+    }
     soft(wood, x, 0.405, z, 0.45, 0.065, 0.446)
     soft(leather, x, 0.46, z, 0.445, 0.093, 0.442, 0.04)
     soft(wood, x, 0.794, z + side * 0.23, 0.464, 0.172, 0.046).rotation.x = side * 0.12
     soft(leather, x, 0.794, z + side * 0.204, 0.384, 0.139, 0.043).rotation.x = side * 0.12
   }
+  const vessel = (points) =>
+    new T.LatheGeometry(
+      points.map((p) => new T.Vector2(...p)),
+      24,
+    )
+  const saucer = vessel([
+    [0, 0.001],
+    [0.039, 0.001],
+    [0.078, 0.013],
+    [0.084, 0.019],
+    [0.083, 0.022],
+    [0.061, 0.014],
+    [0.038, 0.009],
+    [0, 0.009],
+  ])
+  const teacup = vessel([
+    [0, 0.009],
+    [0.029, 0.009],
+    [0.03, 0.015],
+    [0.042, 0.034],
+    [0.049, 0.075],
+    [0.05, 0.093],
+    [0.047, 0.094],
+    [0.043, 0.056],
+    [0.034, 0.03],
+    [0, 0.02],
+  ])
+  const loop = new T.TorusGeometry(0.024, 0.005, 6, 16)
+  const foam = mat(0xffffff, 0.18, 0, {
+    map: paint(
+      256,
+      256,
+      (g, w, h) => {
+        const c = g.createRadialGradient(128, 128, 5, 128, 128, 128)
+        c.addColorStop(0, '#4e200d')
+        c.addColorStop(0.86, '#6e3313')
+        c.addColorStop(1, '#da9954')
+        g.fillStyle = c
+        g.fillRect(0, 0, w, h)
+        for (let i = 0; i < 360; i++) {
+          const a = rand() * pi * 2,
+            r = 121 - rand() ** 3 * 30
+          g.fillStyle = i % 3 ? '#f0c18390' : '#43170280'
+          g.beginPath()
+          g.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, rand() * 4, 0, pi * 2)
+          g.fill()
+        }
+      },
+      12,
+    ),
+  })
+  const goldLine = new T.TorusGeometry(1, 0.014, 4, 24).rotateX(pi / 2)
+  function plate(x, y, z, size = 1) {
+    mesh(saucer, china, x, y, z, size, 1, size)
+    const r = 0.081 * size
+    mesh(goldLine, brass, x, y + 0.0216, z, r, r, r)
+  }
   function cup(x, y, z, filled = true) {
-    cyl(china, x, y + 0.009, z, 0.084, 0.015, 0.061)
-    cyl(china, x, y + 0.056, z, 0.049, 0.079, 0.031)
-    ring(brass, x, y + 0.09, z, 0.048, 0.0016)
-    ring(china, x, y + 0.096, z, 0.048, 0.0028)
-    cyl(filled ? coffee : china, x, y + 0.096, z, 0.045, 0.001)
-    ring(china, x, y + 0.06, z - 0.05, 0.023, 0.006).rotation.z = pi / 2
+    plate(x, y, z)
+    mesh(teacup, china, x, y, z)
+    mesh(goldLine, brass, x, y + 0.088, z, 0.05, 0.05, 0.05)
+    mesh(loop, china, x, y + 0.057, z - 0.056).rotation.y = pi / 2
+    if (filled) {
+      mesh(new T.CircleGeometry(0.046, 24), foam, x, y + 0.082, z).rotation.x = -pi / 2
+      box(silver, x - 0.059, y + 0.02, z + 0.024, 0.006, 0.003, 0.099).rotation.x = -0.08
+      ball(silver, x - 0.059, y + 0.017, z - 0.032, 0.011, 0.003, 0.016)
+    }
+  }
+  const custard = mat(0xffffff, 0.28, 0, {
+      map: paint(
+        128,
+        128,
+        (g, w, h) => {
+          const hue = g.createLinearGradient(0, 0, 0, h)
+          hue.addColorStop(0, '#c5742d')
+          hue.addColorStop(0.19, '#f8c774')
+          hue.addColorStop(0.88, '#ffdf9a')
+          hue.addColorStop(1, '#e1a051')
+          g.fillStyle = hue
+          g.fillRect(0, 0, w, h)
+          for (let i = 0; i < 130; i++) {
+            g.fillStyle = '#8e470f40'
+            g.fillRect(rand() * w, rand() * h, 1, 1)
+          }
+        },
+        11,
+      ),
+    }),
+    syrup = mat(0x89300b, 0.14),
+    cherry = mat(0xc81511, 0.16)
+  const rosette = []
+  for (let i = 0; i <= 36; i++) {
+    const a = i * 0.48,
+      r = 0.018 * (1 - i / 36)
+    rosette.push(new T.Vector3(r * Math.sin(a), 0.079 + i * 0.00087, r * Math.cos(a)))
+  }
+  const swirl = new T.TubeGeometry(new T.CatmullRomCurve3(rosette), 42, 0.008, 7)
+  function pudding(x, y, z) {
+    plate(x, y, z, 1.23)
+    cyl(syrup, x, y + 0.012, z, 0.062, 0.005)
+    cyl(custard, x, y + 0.04, z, 0.039, 0.054, 0.05)
+    cyl(syrup, x, y + 0.068, z, 0.039, 0.006, 0.04)
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.4
+      ball(
+        syrup,
+        x + 0.04 * Math.sin(a),
+        y + 0.065,
+        z + 0.04 * Math.cos(a),
+        0.003,
+        0.005 + rand() * 0.009,
+        0.003,
+      )
+    }
+    mesh(swirl, china, x, y, z)
+    ball(cherry, x + 0.005, y + 0.117, z, 0.014)
+    cyl(dark, x + 0.011, y + 0.145, z, 0.001, 0.037, 0.0014, 6).rotation.z = -0.34
+    box(silver, x - 0.119, y + 0.006, z - 0.014, 0.008, 0.004, 0.118)
+    ball(silver, x - 0.119, y + 0.005, z + 0.053, 0.015, 0.005, 0.022)
+  }
+  const crust = mat(0xa15221),
+    butter = mat(0xffdf76, 0.27)
+  const crumb = mat(0xffffff, 0.74, 0, {
+    map: paint(
+      256,
+      256,
+      (g, w, h) => {
+        g.fillStyle = '#ebb466'
+        g.fillRect(0, 0, w, h)
+        for (let i = 0; i < 2800; i++) {
+          g.fillStyle = i % 3 ? '#fef1c138' : '#86310047'
+          g.beginPath()
+          g.arc(rand() * w, rand() * h, 0.4 + rand() ** 4 * 5, 0, pi * 2)
+          g.fill()
+        }
+        for (let i = 0; i < 5; i++) {
+          g.fillStyle = '#81310038'
+          g.fillRect(18 + 45 * i, 9 + rand() * 20, 6, 191 + rand() * 25)
+        }
+      },
+      60,
+    ),
+  })
+  function toast(x, y, z) {
+    plate(x, y, z, 1.52)
+    soft(crust, x, y + 0.032, z, 0.139, 0.041, 0.136, 0.012)
+    soft(crumb, x, y + 0.051, z, 0.13, 0.006, 0.127, 0.003)
+    soft(butter, x + 0.01, y + 0.059, z - 0.01, 0.034, 0.01, 0.031, 0.003).rotation.y = 0.33
+    for (let i = 0; i < 11; i++)
+      box(
+        crumb,
+        x - 0.072 - rand() * 0.019,
+        y + 0.014,
+        z + rand() * 0.082 - 0.041,
+        0.002,
+        0.003,
+        0.004,
+      ).rotation.y = rand() * 3
   }
   function sugar(x, y, z) {
     cyl(china, x, y + 0.05, z, 0.045, 0.1, 0.05)
@@ -320,6 +479,8 @@ export function cafe(scene, block) {
     soft(dark, x, 0.663, z, 0.95, 0.064, 0.62)
     soft(wood, x, 0.709, z, 1, 0.058, 0.68)
     cup(x - 0.158, 0.739, z + 0.14)
+    pudding(x + 0.115, 0.739, z + 0.14)
+    if (x < 6) toast(x - 0.174, 0.739, z - 0.147)
     sugar(x + 0.351, 0.739, z - 0.032)
     seat(x - 0.08, z - 0.613, -1)
     if (z < 2) seat(x + 0.063, z + 0.625, 1)
@@ -349,8 +510,11 @@ export function cafe(scene, block) {
     cyl(leather, 8.2, 0.708, z, 0.212, 0.072)
     ball(leather, 8.2, 0.742, z, 0.211, 0.038, 0.211)
     ring(brass, 8.2, 0.687, z, 0.209, 0.004)
-    if (i % 2 === 1) cup(8.768, 1.026, z)
-    else sugar(9.14, 1.026, z)
+    if (i % 2 === 1) {
+      cup(8.768, 1.026, z - 0.115)
+      if (i === 1) toast(8.788, 1.026, z + 0.14)
+      else pudding(8.798, 1.026, z + 0.14)
+    } else sugar(9.14, 1.026, z)
   }
   block(10.56, 4.04, 0.68, 7.6)
   box(dark, 10.56, 0.452, 4.04, 0.56, 0.87, 7.56)
@@ -363,6 +527,37 @@ export function cafe(scene, block) {
   }
   box(dark, 10.836, 2.017, 4.12, 0.042, 2.156, 7.05)
   for (const z of [0.61, 2.67, 5.05, 7.62]) box(dark, 10.66, 2.016, z, 0.354, 2.18, 0.075)
+  const beans = mat(0xffffff, 0.61, 0, {
+    map: paint(
+      256,
+      1152,
+      (g, w, h) => {
+        g.fillStyle = '#f1d7ab'
+        g.fillRect(0, 0, w, h)
+        const names = [
+          'モカ',
+          'コロンビア',
+          'ブラジル',
+          'グアテマラ',
+          'エチオピア',
+          'マンデリン',
+          'キリマンジャロ',
+          'コスタリカ',
+          'ブレンド',
+        ]
+        names.forEach((name, i) => {
+          const y = i * 128
+          g.strokeStyle = '#893815'
+          g.lineWidth = 3
+          g.strokeRect(6, y + 6, 244, 116)
+          label(g, '夕 凪 珈 琲', 128, y + 31, 23, '#7b3117')
+          label(g, name, 128, y + 68, 31, '#2f221d')
+          label(g, '自 家 焙 煎    No. 0' + (i + 1), 128, y + 101, 16, '#82311a')
+        })
+      },
+      25,
+    ),
+  })
   for (const y of [1.465, 1.939, 2.41, 3.084]) {
     box(wood, 10.643, y, 4.12, 0.39, 0.052, 7.05)
     box(brass, 10.439, y - 0.011, 4.12, 0.014, 0.012, 7.05)
@@ -372,7 +567,10 @@ export function cafe(scene, block) {
       if (y > 2) {
         cyl(coffee, 10.63, y + 0.184, z, 0.084, 0.314)
         cyl(brass, 10.63, y + 0.35, z, 0.087, 0.039)
-        box(china, 10.546, y + 0.177, z, 0.009, 0.096, 0.1)
+        const tag = plane.clone()
+        const uv = tag.attributes.uv
+        for (let k = 0; k < uv.count; k++) uv.setY(k, (8 - i + uv.getY(k)) / 9)
+        mesh(tag, beans, 10.532, y + 0.177, z, 0.14, 0.075).rotation.y = -pi / 2
       } else cup(10.582, y + 0.026, z, false)
     }
     for (let i = 0; i < 30; i++) {
@@ -422,7 +620,7 @@ export function cafe(scene, block) {
     ring(brass, 10.47, 1.269, z, 0.089, 0.009)
     ball(copper, 10.47, 1.273, z, 0.088, 0.017, 0.088)
     ball(iron, 10.47, 1.304, z, 0.024)
-    ring(iron, 10.47, 1.154, z + 0.122, 0.071, 0.013).rotation.z = pi / 2
+    mesh(loop, iron, 10.47, 1.154, z + 0.122, 2.9, 2.9, 2.9).rotation.y = pi / 2
     cyl(copper, 10.47, 1.157, z - 0.139, 0.013, 0.221, 0.039).rotation.x = -0.52
   }
   box(iron, 9.078, 1.058, 6.233, 0.292, 0.064, 0.363)
@@ -430,7 +628,31 @@ export function cafe(scene, block) {
   cyl(iron, 9.11, 1.473, 6.239, 0.124, 0.147, 0.06)
   cyl(brass, 9.11, 1.559, 6.239, 0.128, 0.027)
   cyl(silver, 8.989, 1.284, 6.239, 0.07, 0.111).rotation.z = pi / 2
-  ring(brass, 8.931, 1.284, 6.239, 0.066, 0.006).rotation.z = pi / 2
+  const dial = mat(0xffffff, 0.36, 0, {
+    map: paint(
+      256,
+      256,
+      (g, w, h) => {
+        g.fillStyle = '#fff2ce'
+        g.fillRect(0, 0, w, h)
+        g.translate(128, 128)
+        for (let i = -16; i <= 16; i++) {
+          g.save()
+          g.rotate(i * 0.142)
+          g.fillStyle = '#302414'
+          g.fillRect(-2, -116, 4, i % 4 === 0 ? 24 : 12)
+          g.restore()
+          if (i % 4 === 0)
+            label(g, '' + (i / 4 + 5), 77 * Math.sin(i * 0.142), -77 * Math.cos(i * 0.142), 26, '#342213')
+        }
+        label(g, '粗　細', 0, 84, 19, '#822512')
+      },
+      14,
+    ),
+  })
+  mesh(new T.CircleGeometry(0.065, 28), dial, 8.932, 1.284, 6.239).rotation.y = -pi / 2
+  ring(brass, 8.931, 1.284, 6.239, 0.066, 0.006).rotation.set(0, -pi / 2, 0)
+  box(brass, 8.906, 1.306, 6.249, 0.009, 0.056, 0.006).rotation.x = 0.44
   ball(iron, 8.917, 1.284, 6.239, 0.019, 0.032, 0.032)
   cyl(silver, 8.977, 1.131, 6.239, 0.063, 0.134, 0.048)
   ring(iron, 8.977, 1.198, 6.239, 0.064, 0.004)

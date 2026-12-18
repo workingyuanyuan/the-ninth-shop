@@ -97,7 +97,7 @@ function shop(scene, block, book) {
     parent.add(a)
     return a
   }
-  function atlas(cols, rows, w, h, draw, geo = plane) {
+  function atlas(cols, rows, w, h, draw, geo = plane, decorate) {
     const map = paint(cols * w, rows * h, '#eee1bf', (g) => {
       for (let i = 0; i < cols * rows; i++) {
         g.save()
@@ -119,6 +119,7 @@ function shop(scene, block, book) {
           ((i % cols) + 0.016 + 0.968 * uv.getX(j)) / cols,
           1 - (Math.floor(i / cols) + 0.984 - 0.968 * uv.getY(j)) / rows,
         )
+      decorate?.(tile, i)
       return tile
     })
     return (id, ...a) => mesh(tiles[id], material, ...a)
@@ -260,6 +261,7 @@ function shop(scene, block, book) {
         desk,
       )
   return {
+    mesh,
     rand,
     mat,
     ink,
@@ -283,6 +285,7 @@ function shop(scene, block, book) {
 
 export function produce(scene, block) {
   const {
+    mesh,
     rand,
     mat,
     ink,
@@ -324,28 +327,178 @@ export function produce(scene, block) {
     text(g, prices[i], 126, 137, 101, '#c82d0c')
     text(g, '円', 246, 157, 30, '#271508')
   })
+  const stamp = atlas(4, 2, 384, 80, (g, i) => {
+    g.fillStyle = '#cbab76'
+    g.fillRect(0, 0, 384, 80)
+    const ink = i % 2 ? '#1e4836' : '#7e301b'
+    g.strokeStyle = ink
+    g.lineWidth = 3
+    g.strokeRect(10, 5, 364, 70)
+    text(
+      g,
+      ['熊本', '愛媛', '青森', '広島', '群馬', '高知', '宮崎', '千葉'][i] + '産　' + names[i],
+      150,
+      42,
+      42,
+      ink,
+      259,
+    )
+    text(g, '秀', 331, 42, 51, ink)
+    for (let k = 0; k < 370; k++) {
+      g.fillStyle = '#cbab7688'
+      g.fillRect(rand() * 384, rand() * 80, rand() * 13, rand() * 3)
+    }
+  })
   const skin = paint(
+    256,
     128,
-    128,
-    '#fffcee',
+    '#fffbec',
     (g, w, h) => {
-      for (let i = 0; i < 750; i++) {
-        g.fillStyle = '#4c2a093a'
-        g.fillRect(w * rand(), h * rand(), 1, 1)
+      for (let i = 0; i < 1800; i++) {
+        const x = rand() * w,
+          y = rand() * h
+        g.fillStyle = '#5a330b44'
+        g.fillRect(x, y, 1, 1)
+        g.fillStyle = '#fffcde88'
+        g.fillRect(x, y + 1, 1, 1)
       }
-      const a = g.createLinearGradient(0, 0, 0, h)
-      a.addColorStop(0, '#ffff8888')
-      a.addColorStop(0.39, '#ffd88700')
-      a.addColorStop(1, '#261100aa')
-      g.fillStyle = a
-      g.fillRect(0, 0, w, h)
+      for (let i = 0; i < 180; i++) {
+        g.fillStyle = '#6827040e'
+        g.beginPath()
+        g.ellipse(rand() * w, rand() * h, rand() * 5, rand() * 16, 0, 0, 2 * pi)
+        g.fill()
+      }
     },
-    30,
+    25,
   )
+  // Eight radii from stem to blossom end. Preserve the UV seam and smooth its normals.
+  const profiles = [
+    [0, 0.42, 0.82, 1, 0.97, 0.76, 0.45, 0],
+    [0, 0.45, 0.8, 0.99, 1, 0.82, 0.49, 0],
+    [0, 0.48, 0.86, 1, 0.94, 0.78, 0.48, 0],
+    [0, 0.29, 0.75, 0.98, 1, 0.78, 0.3, 0],
+    [0, 0.49, 0.81, 0.99, 1, 0.86, 0.52, 0],
+    [0, 0.43, 0.51, 0.66, 0.91, 1, 0.78, 0],
+    [0, 0.64, 0.95, 1, 0.98, 0.93, 0.72, 0],
+    [0, 0.77, 1, 0.93, 0.76, 0.51, 0.19, 0],
+  ]
   const fruit = [
-    0xf73d19, 0xff9821, 0xd91b22, 0xffe034, 0xb5dc76, 0x532657, 0x418339, 0xfffdee,
-  ].map((c) => mat(c, 0.39, 0, { map: skin }))
-  const leaf = mat(0x427e24, 0.58, 0, { map: skin })
+    0xff4926, 0xffa31b, 0xde4223, 0xffeb46, 0xb5dc76, 0x632961, 0x55923a, 0xfffdee,
+  ].map((c, id) =>
+    mat(c, [0.34, 0.5, 0.33, 0.45, 0.63, 0.27, 0.54, 0.69][id], 0, {
+      map: skin,
+      vertexColors: true,
+      bumpMap: skin,
+      bumpScale: 0.0006,
+    }),
+  )
+  const shapes = profiles.map((profile, id) =>
+    Array.from({ length: 4 }, (_, variant) => {
+      const geo = new T.SphereGeometry(1, 16, 7)
+      const pos = geo.attributes.position,
+        colors = []
+      for (let j = 0; j < 8; j++) {
+        const y = id >= 5 ? 1 - (2 * j) / 7 : Math.cos((j * pi) / 7)
+        for (let k = 0; k <= 16; k++) {
+          const t = (2 * pi * k) / 16
+          const r =
+            profile[j] * (1 + 0.03 * Math.cos(t * 5 + variant) + 0.032 * Math.sin(t * 3 + j))
+          const curve = id >= 5 ? 0.13 * (1 - y * y) : 0
+          const dip = (id === 0 || id === 2) && !j ? 0.27 : 0
+          pos.setXYZ(j * 17 + k, -r * Math.cos(t) + curve, y - dip, r * Math.sin(t))
+          const v = (0.79 + 0.19 * y + 0.085 * Math.cos(t + variant)) * (0.88 + variant * 0.065)
+          const blush = id === 0 || id === 2 ? Math.max(0, Math.cos(t) + y) * variant * 0.64 : 0
+          colors.push(v * (id === 7 && j < 3 ? 0.38 + j * 0.3 : 1), v * (1 + blush), v)
+        }
+      }
+      geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+      geo.computeVertexNormals()
+      const normal = geo.attributes.normal
+      for (let j = 0; j < 8; j++) {
+        const i = j * 17
+        const n = new T.Vector3()
+          .fromBufferAttribute(normal, i)
+          .add(new T.Vector3().fromBufferAttribute(normal, i + 16))
+          .normalize()
+        if (!j || j === 7) n.set(0, j ? -1 : 1, 0)
+        for (let k = 0; k <= 16; k++)
+          if (!j || j === 7 || !k || k === 16) normal.setXYZ(i + k, n.x, n.y, n.z)
+      }
+      return geo
+    }),
+  )
+  const leaf = mat(0x649433, 0.63, 0, {
+    side: T.DoubleSide,
+    map: paint(
+      128,
+      128,
+      '#d5e29d',
+      (g) => {
+        g.strokeStyle = '#fcfbc685'
+        for (let j = 0; j < 10; j++)
+          for (const s of sides) {
+            g.lineWidth = 2
+            g.beginPath()
+            g.moveTo(64, j * 15)
+            g.quadraticCurveTo(64 + s * 21, j * 15 - 6, 64 + s * 64, j * 15 - 33)
+            g.stroke()
+          }
+        g.fillStyle = '#ffffc9'
+        g.fillRect(61, 0, 6, 128)
+      },
+      48,
+    ),
+  })
+  const blade = new T.PlaneGeometry(1, 1, 2, 4)
+  const points = blade.attributes.position
+  for (let i = 0; i < points.count; i++) {
+    const t = points.getY(i) + 0.5
+    points.setXYZ(
+      i,
+      points.getX(i) * (0.06 + 0.94 * Math.sin(pi * t)),
+      0.22 * t * t + (i % 3 === 1 ? 0.07 : 0),
+      t,
+    )
+  }
+  blade.computeVertexNormals()
+  function item(id, x, z, r, base, crate) {
+    const length = id >= 5 ? 0.192 + rand() * 0.018 : r * [0.85, 0.78, 0.96, 1.12, 0.94][id]
+    const a = group(
+      x,
+      base + (id >= 5 ? r : length),
+      z,
+      id >= 5 ? (rand() - 0.5) * 0.15 : rand() * pi * 2,
+      crate,
+    )
+    a.rotation.x = id >= 5 ? -pi / 2 : (rand() - 0.5) * 0.94
+    a.rotation.z = (rand() - 0.5) * (id >= 5 ? 0.12 : 0.62)
+    mesh(shapes[id][Math.floor(rand() * 4)], fruit[id], 0, 0, 0, r, length, r, a)
+    if (id === 4) {
+      for (let k = 0; k < 5; k++) {
+        const wrap = group(0, -0.55 * r, 0, (k * 2 * pi) / 5, a)
+        mesh(blade, leaf, 0, 0, 0.94 * r, 1.14 * r, r * 1.35, 1.37 * r, wrap).rotation.x = -1.44
+      }
+    } else if (id === 0 || id === 5 || id === 7) {
+      const top = length * (id === 0 ? 0.96 : 0.99)
+      for (let k = 0; k < 5; k++) {
+        const crown = group(0, top, 0, (k * 2 * pi) / 5, a)
+        mesh(
+          blade,
+          leaf,
+          0,
+          0,
+          0,
+          r * (id === 7 ? 0.65 : 0.32),
+          r * 0.4,
+          r * (id === 7 ? 1.5 : 0.77),
+          crown,
+        ).rotation.x = id === 0 ? 0.19 : id === 5 ? 0.92 : -0.48 - rand() * 0.8
+      }
+    }
+    if (id === 2 || id === 0 || id === 5)
+      box(dark, 0, length * 0.86, 0, 0.007, length * 0.44, 0.007, a).rotation.z = 0.16
+    if (id === 1) box(green, 0, length, 0, 0.015, 0.005, 0.013, a)
+  }
   function stand(x, z, angle, cols, first) {
     const rack = group(x, 0, z, angle)
     const w = cols * 0.764
@@ -354,6 +507,12 @@ export function produce(scene, block) {
     box(green, 0, 0.87, -0.286, w, 0.35, 0.64, rack)
     for (let k = 0; k < 4; k++)
       box(k === 0 ? green : wood, 0, 0.15 + k * 0.15, 0.619, w, 0.142, 0.028, rack)
+    for (let k = 0; k <= cols; k++) {
+      const u = (k - cols * 0.5) * 0.75
+      box(wood, u, 0.4, 0.642, 0.054, 0.55, 0.034, rack)
+      for (const y of [0.152, 0.61]) box(iron, u, y, 0.661, 0.014, 0.014, 0.006, rack)
+      if (k < cols) stamp((first + k) % 8, u + 0.375, 0.446, 0.636, 0.424, 0.088, 1, rack)
+    }
     for (let i = 0; i < cols; i++)
       for (let j = 0; j < 2; j++) {
         const id = (first + i + 4 * j) % 8,
@@ -375,39 +534,21 @@ export function produce(scene, block) {
             const u = ((k - (nx - 1) / 2) * 0.63) / nx,
               v = ((l - (nz - 1) / 2) * 0.5) / nz
             const r = (id === 4 ? 0.103 : id >= 5 ? 0.048 : 0.062) * (0.92 + rand() * 0.14)
-            const y = 0.089 + r + rand() * 0.018
-            const b = ball(
-              fruit[id],
-              u,
-              y,
-              v,
+            item(
+              id,
+              u + (rand() - 0.5) * 0.012,
+              v + (rand() - 0.5) * 0.014,
               r,
-              r * (id === 0 ? 0.86 : 1),
-              id >= 5 ? 0.202 : r,
+              0.071 + rand() * 0.003,
               crate,
             )
-            b.rotation.y = (rand() - 0.5) * 0.1
-            if (id === 0 || id === 2 || id >= 5) {
-              const stem = box(
-                leaf,
-                u,
-                y + (id >= 5 ? 0.012 : r),
-                id >= 5 ? -0.189 : v,
-                0.058,
-                0.012,
-                id >= 5 ? 0.099 : 0.026,
-                crate,
-              )
-              stem.rotation.y = rand() * (id >= 5 ? 0.45 : pi)
-            }
-            if (id === 4)
-              for (const s of sides)
-                ball(leaf, u + s * 0.08, y - 0.018, v, 0.029, 0.089, 0.091, crate).rotation.z =
-                  -s * 0.43
           }
         if (id < 4)
           for (let k = 0; k < 4; k++)
-            ball(fruit[id], (k - 1.5) * 0.126, 0.247, 0, 0.062, 0.061, 0.062, crate)
+            item(id, (k - 1.5) * 0.126, (rand() - 0.5) * 0.04, 0.055 + rand() * 0.009, 0.156, crate)
+        stamp(id, -0.147, 0.166, 0.298, 0.25, 0.052, 1, crate)
+        for (const s of sides)
+          for (const y of [0.093, 0.169]) box(iron, s * 0.308, y, 0.298, 0.009, 0.009, 0.003, crate)
         box(iron, 0.107, 0.22, 0.31, 0.015, 0.244, 0.013, crate)
         cards(id, 0.107, 0.239, 0.327, 0.252, 0.182, 1, crate).rotation.z = 0.075 * (rand() - 0.5)
         box(metal, 0.107, 0.326, 0.33, 0.045, 0.031, 0.013, crate)
@@ -441,7 +582,15 @@ export function produce(scene, block) {
     const p = group(3.131, 0, -2.2 - i * 0.85)
     block(3.131, -2.2 - i * 0.85, 0.74, 0.71)
     for (let j = 0; j < 2 + (i % 3); j++) {
-      const y = 0.23 + j * 0.39
+      const y = 0.222 + j * 0.363
+      if (j === 1) {
+        box(wood, 0, y, 0, 0.69, 0.362, 0.654, p)
+        for (const s of sides) box(ivory, s * 0.224, y, 0, 0.038, 0.363, 0.658, p)
+        stamp(i, 0, y, 0.329, 0.392, 0.082, 1, p)
+        stamp(i, -0.347, y - 0.042, 0, 0.48, 0.1, 1, p).rotation.y = -pi / 2
+        box(dark, -0.346, y + 0.081, 0, 0.004, 0.044, 0.174, p)
+        continue
+      }
       box(i % 2 ? green : red, 0, y, 0, 0.68, 0.35, 0.64, p)
       box(iron, -0.345, y + 0.087, 0, 0.016, 0.052, 0.187, p)
       for (let k = -3; k <= 3; k++)
@@ -525,14 +674,46 @@ export function books(scene, block) {
     '珈琲日記',
   ]
   const fg = (i) => ([2, 5, 9, 12, 15].includes(i) ? '#311e14' : '#fce5b4')
+  function age(g, w, h) {
+    for (let i = 0; i < 590; i++) {
+      g.fillStyle = rand() < 0.4 ? '#fff4ce58' : '#200c093d'
+      const x = rand() < 0.5 ? rand() ** 4 * w : w - rand() ** 4 * w
+      g.fillRect(x, rand() * h, 1 + rand() * 3, 1 + rand() ** 4 * 9)
+    }
+  }
+  function edges(g, w, h) {
+    g.fillStyle = '#deca9d'
+    g.fillRect(0, 0, w, h)
+    for (let i = 0; i < h; i++) {
+      g.fillStyle = rand() < 0.5 ? '#4c331432' : '#fff6d956'
+      g.fillRect(rand() * w * 0.3, i, w * rand(), 1)
+    }
+    const shadow = g.createLinearGradient(0, 0, 0, h)
+    shadow.addColorStop(0, '#46200788')
+    shadow.addColorStop(0.2, '#5a281400')
+    shadow.addColorStop(0.85, '#5a281400')
+    shadow.addColorStop(1, '#46200788')
+    g.fillStyle = shadow
+    g.fillRect(0, 0, w, h)
+    age(g, w, h)
+  }
   const spine = atlas(
     8,
-    2,
+    3,
     80,
     480,
     (g, i) => {
+      if (i >= 16) {
+        g.rotate(-pi / 2)
+        g.translate(-480, 0)
+        return edges(g, 480, 80)
+      }
       g.fillStyle = colors[i]
       g.fillRect(0, 0, 80, 480)
+      if (i % 4 === 2) {
+        g.fillStyle = '#361c1244'
+        g.fillRect(5, 36, 70, 241)
+      }
       g.fillStyle = fg(i)
       for (const y of [19, 24, 399, 453]) g.fillRect(0, y, 80, 3)
       ;[...titles[i]].forEach((c, j) => text(g, c, 40, 69 + 55 * j, 49, fg(i)))
@@ -549,8 +730,24 @@ export function books(scene, block) {
       shade.addColorStop(1, '#160a03ab')
       g.fillStyle = shade
       g.fillRect(0, 0, 80, 480)
+      age(g, 80, 480)
     },
     cube,
+    (tile, i) => {
+      // Use an unprinted swatch for each board and the third atlas row for page edges.
+      const uv = tile.attributes.uv
+      for (let j = 0; j < 16; j++) {
+        const u = cube.attributes.uv.getX(j),
+          v = cube.attributes.uv.getY(j)
+        if (j < 8)
+          uv.setXY(
+            j,
+            ((i % 8) + 0.38 + 0.24 * u) / 8,
+            (2 - Math.floor(i / 8) + 0.35 + 0.04 * v) / 3,
+          )
+        else uv.setXY(j, ((i % 8) + 0.03 + 0.94 * u) / 8, (0.03 + 0.94 * v) / 3)
+      }
+    },
   )
   const cover = atlas(4, 4, 288, 416, (g, i) => {
     g.fillStyle = colors[i]
@@ -558,39 +755,90 @@ export function books(scene, block) {
     g.strokeStyle = fg(i)
     g.lineWidth = 3
     g.strokeRect(14, 15, 260, 386)
-    g.fillStyle = i % 2 ? '#e08c58' : '#edd599'
-    g.beginPath()
-    g.arc(155, 210, 86, 0, 2 * pi)
-    g.fill()
-    for (let h = 0; h < 3; h++) {
-      g.fillStyle = ['#798075', '#394d42', '#202e32'][h]
+    if (i % 3 === 2) {
+      g.save()
+      g.translate(140, 324)
+      for (let j = 0; j < 5; j++) {
+        g.save()
+        g.rotate((j - 2) * 0.226)
+        g.fillStyle = fg(i)
+        g.fillRect(0, -196, 2, 196)
+        for (let k = 0; k < 6; k++) {
+          g.beginPath()
+          g.ellipse(k % 2 ? 11 : -11, -69 - k * 23, 8, 23, k % 2 ? 0.61 : -0.61, 0, 2 * pi)
+          g.fill()
+        }
+        g.restore()
+      }
+      g.restore()
+    } else {
+      g.fillStyle = i % 2 ? '#e08c58' : '#edd599'
       g.beginPath()
-      g.moveTo(17, 333)
-      for (let x = 17; x <= 271; x++)
-        g.lineTo(x, 220 + h * 40 + 24 * Math.sin(0.033 * x + h + i) - rand() * 7)
-      g.lineTo(271, 333)
+      g.arc(155, 210, 86, 0, 2 * pi)
       g.fill()
+      for (let h = 0; h < 3; h++) {
+        g.fillStyle = ['#798075', '#394d42', '#202e32'][h]
+        g.beginPath()
+        g.moveTo(17, 333)
+        for (let x = 17; x <= 271; x++)
+          g.lineTo(x, 220 + h * 40 + 24 * Math.sin(0.033 * x + h + i) - rand() * 7)
+        g.lineTo(271, 333)
+        g.fill()
+      }
+      if (i % 3 === 0) {
+        g.fillStyle = '#182325'
+        for (let j = 0; j < 16; j++) {
+          const h = 35 + rand() * 93
+          g.fillRect(17 + j * 16, 333 - h, 17, h)
+          for (let k = 1; k < h / 10; k++) {
+            g.fillStyle = rand() < 0.54 ? '#eec482' : '#524c44'
+            g.fillRect(21 + j * 16, 332 - k * 10, 5, 4)
+          }
+          g.fillStyle = '#182325'
+        }
+      }
     }
+    age(g, 288, 416)
+    g.fillStyle = '#190e0740'
+    g.fillRect(20, 4, 4, 408)
     text(g, titles[i], 144, 74, 54, fg(i), 231)
     text(g, '松 風 文 庫', 144, 366, 23, fg(i))
   })
+  const pages = mat(0xffffff, 0.88, 0, { map: paint(512, 96, '#dac8a1', edges, 36) })
   const jackets = colors.map((c) => mat(c, 0.51))
   function feature(id, x, y, z, h, p) {
     const a = group(x, y, z, (rand() - 0.5) * 0.23, p)
     a.rotation.x = -0.18
-    box(jackets[id], 0, h * 0.5, 0, h * 0.69, h, 0.062, a)
+    box(pages, 0, h * 0.5, 0, h * 0.665, 0.053, h - 0.009, a).rotation.x = pi / 2
+    for (const side of sides) box(jackets[id], 0, h * 0.5, side * 0.028, h * 0.69, h, 0.005, a)
+    box(jackets[id], -h * 0.337, h * 0.5, 0, 0.009, h, 0.06, a)
+    box(metal, 0, 0.013, 0.038, h * 0.44, 0.025, 0.009, a)
+    box(dark, 0, h * 0.24, -0.052, 0.025, h * 0.52, 0.024, a).rotation.x = -0.21
     cover(id, 0, h * 0.5, 0.032, h * 0.69, h, 1, a)
   }
   function pile(x, y, z, n, p) {
     for (let i = 0; i < n; i++) {
       const id = Math.floor(rand() * 16),
         a = group(x, y + 0.023 + i * 0.047, z, (rand() - 0.5) * 0.39, p)
-      box(ivory, 0, 0, 0, 0.281, 0.039, 0.195, a)
+      a.scale.setScalar(0.91 + rand() * 0.087)
+      a.scale.y = 1
+      box(pages, 0, 0, 0, 0.281, 0.039, 0.195, a)
+      if (rand() < 0.24) box(green, 0.056, 0, 0.103, 0.032, 0.001, 0.055, a)
       for (const s of sides) box(jackets[id], 0, s * 0.021, 0, 0.291, 0.005, 0.21, a)
       box(jackets[id], 0, 0, -0.098, 0.291, 0.04, 0.014, a)
       if (i === n - 1) cover(id, 0, 0.024, 0, 0.2, 0.287, 1, a).rotation.set(-pi / 2, 0, pi / 2)
     }
   }
+  const category = atlas(4, 2, 256, 56, (g, i) => {
+    text(
+      g,
+      ['日本文学', '美術', '詩歌', '歴史', '写真集', '随筆', '自然科学', '雑誌'][i],
+      128,
+      30,
+      40,
+      '#3f2919',
+    )
+  })
   function shelf(x, z, angle, n, rows) {
     const a = group(x, 0, z, angle),
       w = n * 1.014 + 0.035
@@ -601,21 +849,33 @@ export function books(scene, block) {
     for (let j = 0; j <= rows; j++) {
       const y = 0.178 + 0.356 * j
       box(wood, 0, y, 0, w, 0.036, 0.424, a)
-      if (j === rows) break
+      box(dark, 0, y - 0.014, 0.213, w, 0.007, 0.008, a)
+      if (j === rows) {
+        box(wood, 0, y + 0.034, 0, w + 0.035, 0.036, 0.453, a)
+        break
+      }
       for (let i = 0; i < n; i++) {
         const left = (i - n * 0.5) * 1.014 + 0.021
+        if (j === 3 || j === 5) {
+          box(metal, left + 0.486, y, 0.216, 0.182, 0.039, 0.009, a)
+          category((i + j * 2) % 8, left + 0.486, y, 0.222, 0.144, 0.031, 1, a)
+        }
         let pos = 0
         const series = rand() < 0.26,
           color = Math.floor(rand() * 16)
-        if (rand() < 0.16) {
-          feature(color, left + 0.14, y + 0.036, 0.12, 0.294, a)
+        if (rand() < 0.15) {
+          pile(left + 0.16, y + 0.018, 0.043, 4 + Math.floor(rand() * 3), a)
+          pos = 0.326
+        } else if (rand() < 0.16) {
+          feature(color, left + 0.14, y + 0.023, 0.12, 0.294, a)
           pos = 0.28
         }
+        let volume = 0
         while (pos < 0.91) {
           const b = series ? 0.05 : 0.026 + rand() * 0.039
           const h = series ? 0.289 : 0.203 + 0.108 * rand()
           spine(
-            series ? color : Math.floor(rand() * 16),
+            series ? (color + Math.floor(volume++ / 5)) % 16 : Math.floor(rand() * 16),
             left + pos + b / 2,
             y + 0.018 + h / 2,
             0.022 + rand() * 0.044,
@@ -674,6 +934,14 @@ export function books(scene, block) {
   for (const s of sides)
     for (const k of sides) box(dark, s * 0.42, 0.408, k * 0.905, 0.098, 0.736, 0.092, table)
   box(wood, 0, 0.794, 0, 1.054, 0.073, 2.086, table)
+  for (const s of sides) {
+    box(wood, 0.42 * s, 0.697, 0, 0.052, 0.122, 1.8, table)
+    box(dark, 0.42 * s, 0.237, 0, 0.042, 0.068, 1.8, table)
+    box(wood, 0, 0.697, 0.91 * s, 0.834, 0.122, 0.052, table)
+    box(metal, 0.523 * s, 0.778, 0, 0.014, 0.012, 2.082, table)
+  }
+  box(dark, 0, 0.241, 0, 0.832, 0.047, 1.76, table)
+  for (let j = -2; j <= 2; j++) pile(0.183, 0.265, 0.305 * j, 4 + Math.floor(rand() * 4), table)
   for (let i = -1; i <= 1; i++)
     for (let j = -3; j <= 3; j++)
       pile(0.327 * i, 0.831, j * 0.277, 2 + Math.floor(rand() * 6), table)

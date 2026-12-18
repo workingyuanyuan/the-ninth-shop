@@ -21,3 +21,18 @@ export function roomAt(x, z) {
 export function flooring(id) {
   return ['barber', 'laundry', 'ramen', 'produce'].includes(id) ? 'tile' : 'wood'
 }
+
+// Place the two cabinets on concrete aprons against external masonry walls.
+export const machines = [
+  [-7.2, -10.55],
+  [7.42, 23.45],
+]
+// Continuous clearances for the entire x extent of the road and railway.
+// Allow for mirrors, roof equipment, guard rails and building projections.
+export const lanes = { near: 37.25, far: 40.87, rail: -35 }
+export function crossesTransit(z, halfDepth) {
+  return (
+    (z + halfDepth > lanes.near - 2.1 && z - halfDepth < lanes.far + 1.7) ||
+    (z + halfDepth > lanes.rail - 2.5 && z - halfDepth < lanes.rail + 2.5)
+  )
+}

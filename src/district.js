@@ -1,7 +1,9 @@
+import { crossesTransit } from './layout'
 import * as T from 'three'
 import { batch } from './street'
 export function district({
   plantBed,
+  add,
   box,
   post,
   line,
@@ -87,7 +89,7 @@ export function district({
       const x = s * (32 + random() * 6),
         h = (a % 3 === 0 ? 10.6 : 6.5) + random() * 0.8
       const shade = [white, tile, wood, dark, granite][a % 5]
-      if (j === 0 || j === 4 || j === 8) continue
+      if (j === 4 || j === 8 || crossesTransit(z, w * 0.64)) continue
       box(x + s * 4, h * 0.5, z, 8, h, w, shade)
       const floors = h > 10 ? 3 : 2
       for (let k = 0; k < floors; k++) {
@@ -114,17 +116,38 @@ export function district({
           box(x - s * 1.12, b + 1.2, z, 0.053, 0.05, w - 0.38, ink)
         }
       }
-      if (a % 2 === 1)
-        for (const t of [-1, 1])
-          box(x + s * 4, h + 0.78, z + t * w * 0.26, 9, 0.22, w * 0.59, ink).rotation.x = t * 0.41
-      else box(x + s * 3, h + 0.51, z, 2.71, 1.04, 2.1, tile)
+      if (a % 2 === 1) {
+        const rise = Math.tan(0.41) * w * 0.5
+        const gable = new T.Shape()
+        gable.moveTo(-w / 2, 0)
+        gable.lineTo(0, rise)
+        gable.lineTo(w / 2, 0)
+        gable.closePath()
+        const attic = new T.ExtrudeGeometry(gable, { depth: 8, bevelEnabled: false })
+        add(attic, shade, x, h, z, (s * pi) / 2)
+        for (const t of [-1, 1]) {
+          box(x + s * 4, h + rise * 0.48 + 0.07, z + t * w * 0.26, 9, 0.157, w * 0.575, ink).rotation.x =
+            t * 0.41
+          box(x + s * 4, h - 0.039, z + t * w * 0.526, 9, 0.119, 0.116, steel)
+        }
+        box(x + s * 4, h + rise + 0.142, z, 9.08, 0.147, 0.214, steel)
+        for (let slat = 0; slat < 6; slat++)
+          box(x - s * 0.026, h + rise * 0.25 + slat * 0.063, z, 0.059, 0.037, 0.63, ink)
+      } else box(x + s * 3, h + 0.51, z, 2.71, 1.04, 2.1, tile)
+      // Exterior meter, downpipe and entry landing.
+      const corner = z + w * 0.469
+      post(x - s * 0.123, h * 0.5, corner, 0.057, h, steel)
+      box(x - s * 0.23, 0.094, z, 1.17, 0.188, 2.12, granite)
+      box(x - s * 0.655, 0.052, z, 0.891, 0.104, 2.22, tile)
+      box(x - s * 0.131, 1.23, corner - 0.221, 0.188, 0.371, 0.292, steel)
+      for (const dy of [0.41, 2.83, 5.86]) box(x - s * 0.118, dy, corner, 0.251, 0.048, 0.151, ink)
       box(x - s * 2.9, 0.49, z + w * 0.29, 0.29, 0.98, w * 0.37, granite)
     }
     for (let j = 0; j < 13; j++) {
       const z = -35 + j * 7.7,
         x = s * (62 + random() * 16),
         h = 10 + random() * 30
-      if (j === 4 || j === 10) continue
+      if (j === 4 || crossesTransit(z, 3.85)) continue
       box(x, h / 2, z, 13, h, 7.7, concrete[j % 4])
       for (let k = 0; k < h - 3; k += 6)
         panel(x - s * 6.51, k + 3, z, 7.64, 5.94, upper[(j + 2) % 6], (-s * pi) / 2)
@@ -185,7 +208,12 @@ export function district({
     const x = j - 33.5
     box(x, 0.001, -43.29, 0.99, 0.064, 5.39, j % 7 ? tile : dark)
     box(x, 0.047, -45.83, 0.995, 0.136, 0.39, dark)
-    if (j % 2 === 0) post(x, 0.62, -45.73, 0.054, 1.12, teal)
+    if (j % 2 === 0) {
+      post(x, 0.62, -45.73, 0.054, 1.12, teal)
+      box(x, 0.136, -45.73, 0.231, 0.047, 0.239, steel)
+      for (const t of [-1, 1]) post(x + t * 0.082, 0.164, -45.666, 0.014, 0.019, ink, 6)
+      post(x, 1.184, -45.73, 0.059, 0.022, steel)
+    }
     if (j % 6 === 0) {
       post(x, 0.73, -45.73, 0.104, 1.34, steel)
       post(x, 1.29, -45.73, 0.112, 0.19, glow)
@@ -204,27 +232,49 @@ export function district({
     for (const y of [0.3, 0.91]) box(x, y, -6, 0.078, 0.091, 80, steel)
     block(x, -6, 0.23, 80)
   }
-  for (let x = -31; x < 32; x += 2) post(x, 0.46, 33, 0.06, 0.96, cream)
-  for (const y of [0.46, 0.84]) box(0, y, 33, 64, 0.115, 0.083, cream)
-  block(0, 33, 60, 0.16)
-  // Paths run through a grove and around the shrine, not just past the fence.
-  function bench(x, z, yaw = 0) {
-    for (let j = 0; j < 6; j++) box(x, 0.49, z + (j - 2.5) * 0.084, 2.12, 0.068, 0.076, wood, yaw)
-    for (const s of [-1, 1]) {
-      box(x + s * 0.81, 0.27, z, 0.066, 0.47, 0.46, ink)
-      box(x + s * 0.81, 0.68, z + 0.21, 0.048, 0.71, 0.059, ink)
-    }
-    for (let j = 0; j < 3; j++) box(x, 0.68 + j * 0.124, z + 0.204, 2.12, 0.097, 0.062, wood)
-    block(x, z, 2.14, 0.58)
+  for (let x = -31; x < 32; x += 2) {
+    if (x === -7) continue
+    post(x, 0.46, 34.25, 0.06, 0.96, cream)
+    post(x, 0.936, 34.25, 0.062, 0.048, rust)
   }
-  for (const [x, z] of [
-    [-17, -42],
-    [16.8, -42],
-    [5.76, -9.6],
-    [12.46, -20],
-    [-18, 14.86],
-  ])
-    bench(x, z)
+  for (const y of [0.46, 0.84]) {
+    box(-20.5, y, 34.25, 23, 0.115, 0.083, cream)
+    box(13.5, y, 34.25, 37, 0.115, 0.083, cream)
+  }
+  block(0, 34.25, 64, 0.16)
+  // The water and shelter have opposite sight lines. Construct in the
+  // local seat frame so the back, supports and collider rotate together.
+  const iroko = mat(0x9c633b, { map: tile.map, roughness: 0.42 })
+  function bench(x, z, turn = 0) {
+    const c = Math.round(Math.cos(turn)),
+      s = Math.round(Math.sin(turn))
+    const part = (u, y, v, w, h, d, m) => box(x + c * u + s * v, y, z - s * u + c * v, w, h, d, m, turn)
+    for (let j = 0; j < 6; j++)
+      part(0, 0.477 + 0.01 * Math.abs(j - 2), (j - 2.5) * 0.084, 1.91, 0.046, 0.076, iroko)
+    for (const a of [-1, 1]) {
+      const u = a * 0.74
+      part(u, 0.064, 0, 0.114, 0.051, 0.49, teal)
+      part(u, 0.44, 0, 0.065, 0.051, 0.53, teal)
+      for (const t of [-1, 1]) {
+        part(u, 0.259, t * 0.16, 0.064, 0.338, 0.065, teal)
+        part(u, 0.093, t * 0.21, 0.041, 0.028, 0.031, steel)
+      }
+      part(u, 0.73, 0.256, 0.05, 0.665, 0.048, teal).rotateX(0.14)
+      part(u, 0.575, -0.136, 0.046, 0.208, 0.048, teal)
+      part(u, 0.691, 0.047, 0.064, 0.045, 0.398, teal)
+      for (let j = 0; j < 3; j++) part(u, 0.68 + j * 0.133, 0.206 + j * 0.019, 0.023, 0.023, 0.026, steel)
+    }
+    for (let j = 0; j < 3; j++)
+      part(0, 0.68 + j * 0.133, 0.225 + j * 0.019, 1.91, 0.107, 0.036, iroko).rotateX(0.14)
+    block(x, z, s ? 0.66 : 1.91, s ? 1.91 : 0.66)
+  }
+  bench(-17, -41.48)
+  bench(16.8, -41.48)
+  bench(8.94, -9.72)
+  bench(11.21, -19.04, -pi / 2)
+  bench(-18, 15.95)
+  // Paved apron abutting the neighborhood planting bed.
+  for (let i = -4; i <= 4; i++) box(-18 + i * 0.571, 0.006, 15.06, 0.564, 0.054, 2.58, tile)
   for (const [x, z, w, d] of [
     [9, -8.3, 3.1, 1.8],
     [8.52, -14, 3.37, 2.81],
@@ -239,8 +289,8 @@ export function district({
     block(x, z, w + 0.12, d + 0.12)
     plantBed(x, z, w, d)
   }
-  const stone = mat(0x7b7972),
-    verm = mat(0xb03d19)
+  const stone = mat(0x918f85, { map: tile.map }),
+    verm = mat(0xc04a21, { map: tile.map, roughness: 0.44 })
   const sx = 17.65,
     sz = -13
   for (let j = 0; j < 4; j++) box(sx, 0.085 + j * 0.17, sz, 7 - j * 0.56, 0.17, 7 - j * 0.57, stone)
@@ -254,7 +304,7 @@ export function district({
     for (let j = -2; j <= 2; j++) box(sx + j * 0.88, 3.54, sz + s * 2.17, 0.14, 0.31, 1.13, verm)
     box(sx + s * 1.62, 4.33, sz + 2.59, 3.63, 0.14, 0.16, cream).rotation.z = -s * 0.407
   }
-  for (let i = -2; i <= 2; i++) post(sx + i * 0.23, 2.61, sz + 2.51, 0.021, 1.88, cream)
+
   box(sx, 1.07, sz + 2.51, 1.32, 0.72, 0.64, wood)
   for (let i = 0; i < 11; i++) box(sx + (i - 5) * 0.117, 1.446, sz + 2.51, 0.056, 0.063, 0.66, ink)
   for (const s of [-1, 1]) {
@@ -290,9 +340,100 @@ export function district({
       box(x, 1.62, z, 0.57, 0.13, 0.57, ink)
       block(x, z, 0.28, 0.28)
     }
+  // Braided rice straw, folded paper streamers and a bellpull.
+  const straw = mat(0xc5975c, { map: tile.map }),
+    brass = mat(0xbc9352, { roughness: 0.32, metalness: 0.42 })
+  const nameplate = label('夕凪稲荷', '#251d15', '#f9da8d', 0.14)
+  panel(sx, 3.56, -6.406, 0.318, 0.645, nameplate)
+  for (const a of [-1, 1]) {
+    post(sx + a * 1.74, 0.736, -6.53, 0.191, 0.056, brass)
+    post(sx + a * 1.74, 0.094, -6.53, 0.289, 0.172, stone)
+    for (const y of [2.99, 3.79]) post(sx + a * 1.74, y, -6.53, 0.19, 0.052, ink)
+  }
+  const sag = (u) => 2.84 + 0.227 * u * u
+  for (let j = 0; j < 60; j++) {
+    const u = j / 30 - 1
+    line(
+      [sx + u * 1.763, sag(u), -6.383],
+      [sx + (u + 1 / 30) * 1.763, sag(u + 1 / 30), -6.383],
+      j % 2 ? 0.039 : 0.043,
+      straw,
+      8,
+    )
+  }
+  for (let j = -3; j <= 3; j++) {
+    const u = j * 0.246
+    for (let k = 0; k < 5; k++)
+      box(
+        sx + u * 1.763 + 0.039 * (k % 2),
+        sag(u) - 0.059 - 0.075 * k,
+        -6.375 + k * 0.005,
+        0.096,
+        0.128,
+        0.007,
+        white,
+      ).rotation.z = k % 2 ? 0.43 : -0.43
+  }
+  for (let i = 0; i < 2; i++) {
+    const a = i ? 1 : -1
+    for (let j = 0; j < 31; j++) {
+      const x = (k) => sx + a * 0.019 * Math.sin(k * 0.75),
+        z = (k) => sz + 2.604 + a * 0.019 * Math.cos(k * 0.75)
+      line([x(j), 3.36 - 0.051 * j, z(j)], [x(j + 1), 3.309 - 0.051 * j, z(j + 1)], 0.024, i ? cream : verm)
+    }
+  }
+  post(sx, 3.185, sz + 2.606, 0.132, 0.196, brass)
+  post(sx, 3.097, sz + 2.606, 0.155, 0.039, ink)
+  post(sx, 1.803, sz + 2.606, 0.071, 0.112, brass)
+  for (let i = -5; i <= 5; i++)
+    line([sx, 1.756, sz + 2.61], [sx + i * 0.021, 1.58 + 0.012 * Math.cos(i), sz + 2.69], 0.015, straw)
+  for (let j = 0; j < 7; j++) box(sx, 0.798 + j * 0.094, sz + 2.84, 1.347, 0.074, 0.015, wood)
+  const offertory = label('奉　納', '#613723', '#f5d69e', 0.09, false)
+  panel(sx, 1.079, sz + 2.851, 0.652, 0.215, offertory)
+  for (const a of [-1, 1]) {
+    for (const b of [-1, 1]) {
+      box(sx + a * 0.594, 0.785 + b * 0.037, sz + 2.852, 0.11, 0.069, 0.019, brass)
+      box(sx + a * 1.33 + b * 0.142, 2.53, sz + 2.555, 0.031, 0.66, 0.021, ink)
+    }
+    box(sx + a * 1.33, 3.135, sz + 2.39, 0.021, 0.468, 0.021, ink)
+    for (let j = 0; j < 6; j++) box(sx + a * 1.33, 2.29 + 0.095 * j, sz + 2.555, 0.314, 0.012, 0.023, wood)
+    for (let j = 0; j < 3; j++) {
+      const x = sx + 2.8 * a,
+        z = -8 + j * 3.4
+      post(x, 0.151, z, 0.216, 0.278, stone, 8)
+      post(x, 0.29, z, 0.154, 0.076, granite, 8)
+      box(x, 1.149, z, 0.476, 0.073, 0.476, stone)
+      for (const dx of [-0.159, 0.159])
+        for (const dz of [-0.159, 0.159]) box(x + dx, 1.36, z + dz, 0.039, 0.411, 0.039, ink)
+      post(x, 1.75, z, 0.19, 0.165, ink, 8)
+      post(x, 1.879, z, 0.044, 0.107, brass)
+    }
+  }
+  // Ema rack at the edge of the forecourt.
+  const ex = 12.7,
+    ez = -11
+  for (const t of [-1, 1]) {
+    box(ex + t * 0.926, 0.893, ez, 0.093, 1.78, 0.119, wood)
+    box(ex, 1.846, ez + t * 0.161, 2.298, 0.093, 0.416, ink).rotation.x = 0.485 * t
+  }
+  box(ex, 1.955, ez, 2.32, 0.073, 0.082, dark)
+  for (let row = 0; row < 4; row++) {
+    const y = 1.62 - row * 0.302
+    box(ex, y, ez, 1.84, 0.04, 0.037, wood)
+    for (let i = 0; i < 9; i++) {
+      if ((row * 5 + i) % 7 === 0) continue
+      const x = ex - 0.784 + i * 0.193
+      line([x, y, ez + 0.02], [x - 0.04, y - 0.096, ez + 0.085], 0.005, verm)
+      line([x, y, ez + 0.02], [x + 0.04, y - 0.096, ez + 0.085], 0.005, verm)
+      box(x, y - 0.15, ez + 0.084, 0.166, 0.129, 0.019, straw).rotation.z = 0.11 * Math.cos(i + row)
+      for (let j = 0; j < 4; j++)
+        box(x - 0.046 + j * 0.03, y - 0.145, ez + 0.095, 0.007, 0.045 + 0.019 * Math.sin(i * j), 0.004, wood)
+    }
+  }
+  block(ex, ez, 1.99, 0.276)
   // Covered stop facing the bus lane, with posted departures.
   const stop = label('夕凪橋前', '#11493b', '#fffce2', 0.25, false)
-  const timetable = label('都 ０７　錦糸町駅前', '#ece6c9', '#173935', 0.06, false)
+  const timetable = label('東 ０８　東京駅北口', '#ece6c9', '#173935', 0.06, false)
   for (const x of [-10, -4]) {
     post(x, 1.48, 32.76, 0.078, 2.96, teal)
     block(x, 32.76, 0.19, 0.19)
@@ -302,6 +443,10 @@ export function district({
   box(-7, 2.903, 31.17, 3.73, 0.048, 0.15, glow)
   box(-8.3, 2.68, 30.97, 2.46, 0.56, 0.135, cream)
   panel(-8.3, 2.68, 30.899, 2.41, 0.51, stop, pi)
+  for (const x of [-5.59, -4.67]) {
+    post(x, 1.19, 32.57, 0.04, 2.32, teal)
+    post(x, 0.092, 32.57, 0.084, 0.098, steel)
+  }
   box(-5.13, 1.61, 32.57, 1.16, 1.65, 0.105, cream)
   panel(-5.13, 2.24, 32.511, 1.09, 0.29, timetable, pi)
   for (let j = 0; j < 13; j++) {
@@ -311,10 +456,33 @@ export function district({
       box(-5.38 + k * 0.12, 1.95 - 0.084 * j, 32.502, 0.04 + random() * 0.06, 0.019, 0.013, ink)
   }
   block(-5.13, 32.57, 1.16, 0.11)
-  bench(-8, 32.15)
-  // Painted crossings and street furniture on the south boulevard.
+  bench(-8, 31.3, pi)
+  const ochre = mat(0xcf9032)
+  // Kerbs and tactile safety stripes run along the actual bus lane.
+  for (let j = -36; j <= 36; j++) {
+    const x = j * 1.8
+    box(x, 0.004, 32.44, 1.79, 0.072, 3.79, tile)
+    box(x, 0.039, 34.47, 1.79, 0.092, 0.266, granite)
+    box(x, 0.014, 43.48, 1.798, 0.09, 1.95, tile)
+    box(x, 0.009, 42.47, 1.797, 0.073, 0.19, granite)
+    if (j % 3 === 0) box(x, 0.008, 39.12, 2.82, 0.014, 0.113, cream)
+    if (Math.abs(j) < 14) {
+      box(x, 0.045, 33.81, 1.79, 0.015, 0.288, ochre)
+      for (let f = 0; f < 4; f++) box(x, 0.061, 33.711 + f * 0.064, 1.78, 0.017, 0.025, ochre)
+    }
+  }
+  for (const z of [34.94, 42.18]) box(0, 0.008, z, 132, 0.014, 0.105, cream)
+  // Box girders at the ends of the avenues hide distant route wraps.
   for (const s of [-1, 1]) {
-    for (let j = 0; j < 10; j++) box(s * 16, 0.009, 24.1 + j * 0.78, 3.1, 0.012, 0.43, white)
+    for (const z of [33.78, 43.61]) box(s * 61, 2.85, z, 20, 5.7, 0.73, dark)
+    box(s * 61, 5.82, 38.73, 20, 0.94, 10.9, granite)
+    for (let j = 0; j < 5; j++) box(s * (52 + j * 4), 5.32, 38.73, 0.32, 0.082, 6.9, glow)
+    for (const z of [-37.62, -32.38]) box(s * 65, 5.38, z, 34, 5.56, 0.53, dark)
+    box(s * 65, 8.68, -35, 34, 0.63, 5.86, tile)
+  }
+  // The crossings terminate at the boarding pavement.
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 10; j++) box(s * 16, 0.009, 23.85 + j * 0.717, 3.1, 0.012, 0.43, white)
     for (let j = 0; j < 6; j++) box(s * (j * 5 + 2), 0.009, 27.4, 2.7, 0.012, 0.105, cream)
   }
   for (const [x, z] of [
@@ -343,16 +511,69 @@ export function district({
   // A low roofed excursion boat moves across the reflected skyline.
   const ferry = new T.Group()
   const part = (x, y, z, w, h, d, m) => box(x, y, z, w, h, d, m, 0, ferry)
-  part(0, 0.18, 0, 13, 0.64, 3.33, teal)
-  part(0, 0.47, 0, 13.23, 0.17, 3.49, white)
-  part(-0.6, 1.29, 0, 10.65, 1.48, 3.04, wood)
-  for (let j = 0; j < 12; j++) {
-    part(j * 0.84 - 5.3, 1.4, 0.02, 0.729, 1.02, 3.15, j % 5 === 2 ? coolGlass : lightGlass)
-    part(j * 0.84 - 5.3, 1.94, 1.62, 0.24, 0.3, 0.23, red)
+  ferry.name = 'ferry'
+  const hull = new T.Shape()
+  hull.moveTo(-6.56, -1.43)
+  hull.quadraticCurveTo(-6.6, -1.77, -5.54, -1.78)
+  hull.lineTo(3.29, -1.78)
+  hull.quadraticCurveTo(5.98, -1.71, 7.47, 0)
+  hull.quadraticCurveTo(5.98, 1.71, 3.29, 1.78)
+  hull.lineTo(-5.54, 1.78)
+  hull.quadraticCurveTo(-6.6, 1.77, -6.56, 1.43)
+  hull.closePath()
+  for (const [height, depth, color] of [
+    [0.4, 0.71, teal],
+    [0.49, 0.085, cream],
+    [0.55, 0.061, wood],
+  ]) {
+    const geo = new T.ExtrudeGeometry(hull, { depth, bevelEnabled: false, curveSegments: 9 })
+    geo.rotateX(pi / 2)
+    ferry.add(new T.Mesh(geo.translate(0, height, 0), color))
   }
-  part(-0.65, 2.19, 0, 11.65, 0.24, 3.61, ink)
-  part(4.77, 2.4, 0, 0.069, 2.65, 0.069, cream)
-  part(4.77, 3.74, 0, 0.19, 0.144, 0.19, glow)
+  part(-0.927, 1.315, 0, 9.94, 1.54, 3.048, wood)
+  part(-0.92, 2.244, 0, 10.58, 0.193, 3.49, ink)
+  part(-0.92, 2.337, 0, 10.53, 0.038, 3.46, teal)
+  const lantern = new T.SphereGeometry(1, 12, 8)
+  const shoji = [0x987445, 0x836447, 0x79584a].map((color) =>
+    mat(color, { emissive: 0xfcb461, emissiveIntensity: 0.46 }),
+  )
+  const paper = mat(0xe94423, { emissive: 0xff2913, emissiveIntensity: 1.24 })
+  const floatGeo = new T.TorusGeometry(0.208, 0.064, 8, 22)
+  const sailName = label('屋形船　夕凪丸', '#271b17', '#ffe9af', 1.1, false)
+  for (const a of [-1, 1]) {
+    for (let j = 0; j < 12; j++) {
+      const u = j * 0.807 - 5.36
+      part(u, 1.415, a * 1.54, 0.744, 1.086, 0.044, shoji[j % 3])
+      part(u, 1.405, a * 1.582, 0.021, 1.083, 0.028, wood)
+      for (let k = 0; k < 4; k++) part(u, 1.051 + k * 0.219, a * 1.588, 0.746, 0.025, 0.026, wood)
+      for (const t of [-1, 1]) part(u + t * 0.201, 1.41, a * 1.588, 0.021, 1.083, 0.03, wood)
+      const bulb = new T.Mesh(lantern, paper)
+      bulb.scale.set(0.126, 0.189, 0.125)
+      bulb.position.set(u, 1.962, a * 1.684)
+      ferry.add(bulb)
+      for (const t of [-1, 1]) part(u, 1.968 + t * 0.171, a * 1.684, 0.131, 0.044, 0.121, ink)
+    }
+    const name = new T.Mesh(new T.PlaneGeometry(1.626, 0.366), sailName)
+    name.position.set(-0.912, 2.466, 1.553 * a)
+    name.rotation.y = a < 0 ? pi : 0
+    ferry.add(name)
+    for (const u of [-5.24, 3.17]) {
+      const ring = new T.Mesh(floatGeo, rust)
+      ring.position.set(u, 0.822, a * 1.674)
+      ferry.add(ring)
+      for (const b of [-1, 1]) part(u + b * 0.205, 0.821, a * 1.674, 0.126, 0.084, 0.141, cream)
+    }
+    for (let j = 0; j < 4; j++)
+      part(4.32 + 0.48 * j, 0.938, a * (1.358 - 0.19 * j), 0.038, 0.78, 0.038, steel)
+    part(5.04, 1.289, a * 1.071, 1.68, 0.052, 0.05, cream).rotation.y = a * 0.377
+    part(4.58, 1.955, a * 0.978, 1.21, 0.639, 0.057, coolGlass)
+    for (const j of [4, 4.6, 5.17]) part(j, 1.968, a * 0.98, 0.048, 0.678, 0.071, cream)
+  }
+  part(4.59, 1.096, 0, 1.264, 1.079, 2.024, white)
+  part(5.196, 1.954, 0, 0.062, 0.64, 1.982, coolGlass)
+  part(4.581, 2.314, 0, 1.51, 0.107, 2.258, cream)
+  part(4.57, 2.921, 0, 0.056, 1.188, 0.078, steel)
+  part(4.57, 3.531, 0, 0.14, 0.124, 0.139, glow)
   batch(ferry)
   ferry.traverse((o) => (o.castShadow = false))
   return {

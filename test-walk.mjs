@@ -45,7 +45,13 @@ try {
     }
     walk(0, -43, 'river')
     walk(-15, -43)
+    walk(-15, 0.4)
+    walk(-19.82, 0.4, 'cycle shelter')
+    walk(-15, 0.4)
     walk(-15, -7, 'west')
+    walk(-7.2, -7)
+    walk(-7.2, -9.33, 'bookshop vending machine')
+    walk(-7.2, -7)
     walk(0, -7)
     walk(0, -4)
     walk(17.65, -4)
@@ -55,12 +61,18 @@ try {
     walk(16, 17)
     walk(13, 17)
     walk(13, 28, 'road')
+    walk(7.42, 28)
+    walk(7.42, 24.66, 'ramen vending machine')
+    walk(7.42, 28)
+    walk(-6.36, 28)
+    walk(-6.36, 33.69, 'bus shelter')
+    walk(-6.36, 28)
     walk(0, 28)
     walk(0.82, 12.48, 'home')
     return { routes, steps: steps.length }
   }, lots)
   assert.deepEqual(errors, [])
-  assert.equal(result.routes.length, 13)
+  assert.equal(result.routes.length, 17)
   assert.deepEqual(Object.fromEntries(result.routes.slice(0, 8).map(([id, , , surface]) => [id, surface])), {
     barber: 'tile',
     produce: 'tile',
@@ -72,7 +84,7 @@ try {
     ramen: 'tile',
   })
   console.log(
-    'All 8 entrances, indoor footstep surfaces, river, west lane, shrine, boulevard and return passed.',
+    'All 8 entrances, indoor footstep surfaces, river, west lane, cycle shelter, vending machines, shrine, bus stop and return passed.',
     result.steps,
     'steps.',
   )

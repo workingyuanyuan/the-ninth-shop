@@ -1,3 +1,4 @@
+import { machines } from './layout'
 import { asset } from './assets'
 const CLIPS = [
   'city',
@@ -21,7 +22,7 @@ const RAIL_PERIOD = 72
 const RAIL_START = 10
 const RAIL_LENGTH = 15
 export function trainCenter(seconds) {
-  return ((seconds % RAIL_PERIOD) - RAIL_START - RAIL_LENGTH / 2) * 10
+  return ((seconds % RAIL_PERIOD) - RAIL_START - RAIL_LENGTH / 2) * 16.8
 }
 const AMBIENT_LAYERS = {
   city: [{ volume: 0.115, fade: 1.4 }],
@@ -31,9 +32,9 @@ const AMBIENT_LAYERS = {
     { position: [3.25, 0.3, 11], volume: 0.16, radius: 2.8, fade: 0.9, phase: 0.82 },
   ],
   motor: [
-    { position: [-4.64, 1, 5.33], volume: 0.095, radius: 1.45, fade: 0.7, phase: 0.17 },
+    { position: [machines[0][0], 1, machines[0][1]], volume: 0.095, radius: 1.45, fade: 0.7, phase: 0.17 },
     { position: [-11.52, 0.93, -22.25], volume: 0.156, radius: 3.64, fade: 0.7, phase: 0.53, machine: true },
-    { position: [9.52, 1, -24.3], volume: 0.085, radius: 1.55, fade: 0.7, phase: 0.69 },
+    { position: [machines[1][0], 1, machines[1][1]], volume: 0.085, radius: 1.55, fade: 0.7, phase: 0.69 },
   ],
   cafe: [{ position: [9, 1.05, 4], volume: 0.34, radius: 6, fade: 1.3 }],
 }
