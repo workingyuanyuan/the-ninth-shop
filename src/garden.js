@@ -69,11 +69,36 @@ export function trees(scene, line, random, block, box, post) {
     [21, -27, 1.23],
     [-10, -44, 1.45],
   ]
-  const leaves = new T.InstancedMesh(geo, mat, locs.length * 12 * 22)
+  const extra = [
+    [24.1, 5, 1.12, true],
+    [27.63, 11.7, 1.32, true],
+    [25.6, 22.4, 1.23],
+    [25.6, -18.9, 1.47],
+    [26, -25, 1.22],
+    [-25, 18.22, 1.41, true],
+    [-23.3, 23.6, 1.29, true],
+    [-26, -14, 1.39],
+    [-26, -23.2, 1.14],
+    [-46, 17.2, 1.16],
+    [-46, 24.6, 1.24],
+    [-116, 17, 1.5],
+    [-107, 29.5, 1.34],
+    [-96.4, 24.8, 1.32],
+    ...[-128, -116, -93, -85, -71, -54, -43, 43, 54, 66, 82, 95, 109, 125].map((x, i) => [
+      x,
+      -41.85,
+      1.1 + 0.11 * (i % 4),
+    ]),
+  ]
+  const leaves = new T.InstancedMesh(geo, mat, (locs.length + extra.length) * 12 * 22)
   let index = 0
   const castIron = new T.MeshStandardMaterial({ color: 0x434549, metalness: 0.41, roughness: 0.52 })
   const soil = new T.MeshStandardMaterial({ color: 0x251c17 })
-  for (const [x, z, k, inBed] of locs) {
+  // Keep new trees independent from the seeded house and prop layout.
+  let seed = 177
+  const variation = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
+  for (const [i, [x, z, k, inBed]] of [...locs, ...extra].entries()) {
+    const sample = i < locs.length ? random : variation
     // Slotted tree grates sit flush with the higher riverside paving.
     if (!inBed) {
       const level = z < -40.6 ? 0.033 : 0
@@ -101,17 +126,17 @@ export function trees(scene, line, random, block, box, post) {
     line([x, 0, z], [x + 0.13, 2.5 * k, z - 0.1], 0.139 * k, bark, 9)
     for (let i = 0; i < 12; i++) {
       const a = i * 2.4,
-        r = (0.85 + random()) * k * (1 - i * 0.05)
+        r = (0.85 + sample()) * k * (1 - i * 0.05)
       const X = x + r * Math.sin(a),
         Z = z + r * Math.cos(a),
-        y = (2.7 + i * 0.255 + random() * 0.56) * k
+        y = (2.7 + i * 0.255 + sample() * 0.56) * k
       line([x + 0.13, 2 * k, z - 0.1], [X, y, Z], 0.049 * k, bark)
       for (let j = 0; j < 22; j++) {
-        const b = random() * 6.28,
-          d = Math.sqrt(random()) * k
-        spray.position.set(X + d * Math.cos(b), y + (random() - 0.4) * k, Z + d * Math.sin(b))
-        spray.rotation.set(random() * 6, random() * 6, random() * 6)
-        spray.scale.setScalar((0.81 + random() * 0.75) * k)
+        const b = sample() * 6.28,
+          d = Math.sqrt(sample()) * k
+        spray.position.set(X + d * Math.cos(b), y + (sample() - 0.4) * k, Z + d * Math.sin(b))
+        spray.rotation.set(sample() * 6, sample() * 6, sample() * 6)
+        spray.scale.setScalar((0.81 + sample() * 0.75) * k)
         spray.updateMatrix()
         leaves.setMatrixAt(index++, spray.matrix)
       }

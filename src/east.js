@@ -1,3 +1,4 @@
+import { eastQuarter } from './eastQuarter.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -20,6 +21,8 @@ export function east({
   label,
   add,
   animations,
+  plantBed,
+  white,
 }) {
   let seed = 8046
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
@@ -186,24 +189,24 @@ export function east({
   const name = label('星ヶ丘遊園地', '#922728', '#ffdf8c', 0.68, false)
   for (const s of [-1, 1]) {
     const z = -4.5 + s * 4.4
-    footing(54, z, 1.14, 0.95, 1.14, tile)
-    for (const k of [-1, 1]) post(54 + 0.36 * k, 3, z, 0.162, 6, sea)
-    for (let j = 0; j < 7; j++) box(54, 1 + j * 0.7, z, 1, 0.11, 0.56, lemon)
-    ball(54, 6.03, z, 0.42, amber)
-    panel(54 + s * 0.241, 5, -4.5, 7.3, 1.39, name, (s * p) / 2)
+    footing(80, z, 1.14, 0.95, 1.14, tile)
+    for (const k of [-1, 1]) post(80 + 0.36 * k, 3, z, 0.162, 6, sea)
+    for (let j = 0; j < 7; j++) box(80, 1 + j * 0.7, z, 1, 0.11, 0.56, lemon)
+    ball(80, 6.03, z, 0.42, amber)
+    panel(80 + s * 0.241, 5, -4.5, 7.3, 1.39, name, (s * p) / 2)
   }
-  box(54, 5, -4.5, 0.48, 1.6, 9, navy)
+  box(80, 5, -4.5, 0.48, 1.6, 9, navy)
   for (const y of [4.2, 5.8])
-    for (let i = -15; i <= 15; i++) ball(53.72, y, -4.5 + i * 0.27, 0.087, i % 11 === 0 ? steel : glow)
+    for (let i = -15; i <= 15; i++) ball(79.72, y, -4.5 + i * 0.27, 0.087, i % 11 === 0 ? steel : glow)
   for (const s of [-1, 1]) {
     const z = -4.5 + s * 3.92
-    for (let i = 0; i < 5; i++) {
-      const x = 54 + 9 * i
+    for (let i = 0; i < 4; i++) {
+      const x = 80 + 9 * i
       if (i) {
         post(x, 2.32, z, 0.06, 4.64, steel)
         block(x, z, 0.12, 0.12)
       }
-      if (i === 4) break
+      if (i === 3) break
       span([x, 4.5, z], [x + 9, 4.5, z], 0.88, 0.016)
       for (let j = 1; j < 10; j++) {
         const t = j / 10,
@@ -299,8 +302,8 @@ export function east({
       }
     }
   }
-  for (let i = 0; i < 5; i++) booth(61 + i * 5.52, i % 2 ? -10.58 : 1.63, i % 2 ? 1 : -1, i)
-  booth(109, 2, -1, 5)
+  for (let i = 0; i < 5; i++) booth(85 + i * 5.1, i % 2 ? -10.58 : 1.63, i % 2 ? 1 : -1, i)
+  booth(111, 2, -1, 5)
 
   // Chain carousel, with the seats hanging slack under the eaves.
   function roundBase(x, z, r) {
@@ -312,7 +315,7 @@ export function east({
       block(x, z + (i * r) / 10.5, w, r / 10.5)
     }
   }
-  const a = 101,
+  const a = 104,
     b = 16
   roundBase(a, b, 7.28)
   post(a, 4.5, b, 1.36, 8, sea, 24)
@@ -355,15 +358,15 @@ export function east({
   post(a, 12.21, b, 0.062, 1.95, cream)
   box(a + 0.947, 12.74, b, 1.87, 0.78, 0.045, rose)
   // Porcelain teacups, enamel trim and a central teapot.
-  roundBase(70, 16, 7.3)
-  ball(70, 1.99, 16, 1.86, cream, 1.62)
-  post(70, 3.39, 16, 1.18, 0.22, sea, 24)
-  ball(70, 3.72, 16, 0.38, lemon)
-  add(new T.TorusGeometry(0.95, 0.18, 8, 28), sea, 71.66, 2, 16)
-  line([68.8, 1.38, 16], [67.26, 3.11, 16], 0.34, cream, 16)
+  roundBase(88, 16, 7.3)
+  ball(88, 1.99, 16, 1.86, cream, 1.62)
+  post(88, 3.39, 16, 1.18, 0.22, sea, 24)
+  ball(88, 3.72, 16, 0.38, lemon)
+  add(new T.TorusGeometry(0.95, 0.18, 8, 28), sea, 89.66, 2, 16)
+  line([86.8, 1.38, 16], [85.26, 3.11, 16], 0.34, cream, 16)
   for (let i = 0; i < 8; i++) {
     const t = (i * p) / 4,
-      x = 70 + 5.17 * sin(t),
+      x = 88 + 5.17 * sin(t),
       z = 16 + 5.17 * cos(t),
       m = paints[i % 4]
     post(x, 0.536, z, 1.49, 0.19, m, 32)
@@ -380,27 +383,27 @@ export function east({
   }
   // Roofed bumper-car rink. Bent collector poles touch the overhead mesh.
   const floor = mat(0x483e38, { metalness: 0.53, roughness: 0.32 })
-  footing(72, -21, 22, 0.21, 11, floor)
-  box(72, 5, -21, 23, 0.23, 12, sea)
-  box(72, 4.79, -21, 22.94, 0.18, 11.97, cream)
+  footing(95, -21, 22, 0.21, 11, floor)
+  box(95, 5, -21, 23, 0.23, 12, sea)
+  box(95, 4.79, -21, 22.94, 0.18, 11.97, cream)
   for (const s of [-1, 1]) {
-    box(72, 0.42, -21 + s * 5.44, 22, 0.44, 0.24, ink)
-    box(72 + s * 10.92, 0.42, -21, 0.26, 0.44, 11, ink)
+    box(95, 0.42, -21 + s * 5.44, 22, 0.44, 0.24, ink)
+    box(95 + s * 10.92, 0.42, -21, 0.26, 0.44, 11, ink)
     for (let j = -2; j <= 2; j++) {
-      const x = 72 + j * 5.4
+      const x = 95 + j * 5.4
       post(x, 2.4, -21 + s * 5.4, 0.124, 4.8, red)
       box(x, 4.47, -21 + s * 5.4, 1.22, 0.39, 0.15, lemon)
       line([x, 3, -21 + s * 5.4], [x, 4.8, -21 + s * 3.4], 0.065, steel)
     }
   }
   for (let i = -20; i <= 20; i++)
-    line([72 + i * 0.54, 4.27, -26.4], [72 + i * 0.54, 4.27, -15.6], 0.014, steel)
+    line([95 + i * 0.54, 4.27, -26.4], [95 + i * 0.54, 4.27, -15.6], 0.014, steel)
   for (let i = -10; i <= 10; i++)
-    line([61.2, 4.26, -21 + i * 0.54], [82.8, 4.26, -21 + i * 0.54], 0.014, steel)
+    line([84.2, 4.26, -21 + i * 0.54], [105.8, 4.26, -21 + i * 0.54], 0.014, steel)
   for (let i = -3; i <= 3; i++)
-    box(72 + i * 3, 4.61, -21, 0.17, 0.082, 9.67, i === -1 || i === 2 ? ink : amber)
+    box(95 + i * 3, 4.61, -21, 0.17, 0.082, 9.67, i === -1 || i === 2 ? ink : amber)
   for (let i = 0; i < 10; i++) {
-    const x = 64 + (i % 5) * 4 + 0.95 * (random() - 0.5),
+    const x = 87 + (i % 5) * 4 + 0.95 * (random() - 0.5),
       z = -23.49 + 5 * Math.floor(i / 5) + random() - 0.5,
       t = random() * tau,
       m = paints[i % 4]
@@ -417,16 +420,16 @@ export function east({
       ball(X(0.86) + s * 0.33 * cos(t), 0.75, Z(0.86) - s * 0.33 * sin(t), 0.095, cream)
   }
   // Queue rails and shuttered service kiosks.
-  for (let i = 0; i < 4; i++) fence(102 + (i % 2) * 1.58, -10 - i * 1.63, 12)
-  for (let i = 0; i < 3; i++) fence(i % 2 ? 96 : 109.58, -10.815 - i * 1.63, 1.63, true)
+  for (let i = 0; i < 4; i++) fence(115 + (i % 2) * 1.58, -14 - i * 1.63, 12)
+  for (let i = 0; i < 3; i++) fence(i % 2 ? 109 : 122.58, -14.815 - i * 1.63, 1.63, true)
   for (let i = 0; i < 5; i++) {
-    const x = 94.8 + 4.26 * i
-    footing(x, -22.6, 4.23, 3.07, 5, tile)
-    box(x, 3.11, -22.6, 4.25, 0.19, 5.9, i % 2 ? wood : sea)
-    box(x, 1.32, -20.07, 3.84, 2.64, 0.11, steel)
-    for (let j = 0; j < 27; j++) box(x, 0.08 + j * 0.095, -20.01, 3.84, 0.025, 0.04, dark)
-    box(x, 0.25, -19.97, 0.38, 0.08, 0.083, ink)
-    box(x, 2.89, -20, 1.81, 0.077, 0.09, i === 3 ? amber : steel)
+    const x = 114.8 + 4.26 * i
+    footing(x, -25.6, 4.23, 3.07, 5, tile)
+    box(x, 3.11, -25.6, 4.25, 0.19, 5.9, i % 2 ? wood : sea)
+    box(x, 1.32, -23.07, 3.84, 2.64, 0.11, steel)
+    for (let j = 0; j < 27; j++) box(x, 0.08 + j * 0.095, -23.01, 3.84, 0.025, 0.04, dark)
+    box(x, 0.25, -22.97, 0.38, 0.08, 0.083, ink)
+    box(x, 2.89, -23, 1.81, 0.077, 0.09, i === 3 ? amber : steel)
   }
   function bench(x, z) {
     block(x, z, 2.26, 0.72)
@@ -435,6 +438,30 @@ export function east({
     for (let j = 0; j < 3; j++) box(x, 0.625 + j * 0.166, z - 0.314, 2.24, 0.14, 0.05, sea)
     for (const s of [-1, 1]) post(x + s * 0.87, 0.69, z - 0.362, 0.044, 0.77, steel)
   }
-  for (const x of [54, 58, 81, 84, 93, 111, 115, 125]) bench(x, 25)
-  for (const x of [55, 59, 92, 97, 113, 126]) bench(x, -27.8)
+  for (const x of [84, 88, 99, 103, 111, 115, 125]) bench(x, 25)
+  for (const x of [86, 90, 97, 101]) bench(x, -28.8)
+  eastQuarter({
+    plantBed,
+    white,
+    box,
+    post,
+    line,
+    span,
+    block,
+    mat,
+    steel,
+    ink,
+    wood,
+    cream,
+    tile,
+    dark,
+    red,
+    glow,
+    glass,
+    sea,
+    lemon,
+    ball,
+    fence,
+    footing,
+  })
 }

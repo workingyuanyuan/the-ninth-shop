@@ -29,7 +29,8 @@ export function walk(camera, blocks, sound, ground, puddle) {
     moving = 0,
     stride = 0,
     active = false
-  if (matchMedia('(pointer: coarse)').matches) tip.textContent = '左側移動，拉遠奔跑　·　右側環視'
+  if (matchMedia('(pointer: coarse)').matches)
+    tip.textContent = '輕觸開始　·　左側移動，拉遠奔跑　·　右側環視'
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('#motion').value = 0
   $('#sound').onchange = (e) => sound.mute(!e.target.checked)
   $('#fov').oninput = () => {
@@ -39,7 +40,8 @@ export function walk(camera, blocks, sound, ground, puddle) {
   function start() {
     if (!active) {
       active = true
-      tip.style.opacity = 0
+      p.started = true
+      $('#intro').style.opacity = 0
       menu.open = false
     }
     if (!sound.ctx || sound.ctx.state === 'suspended') sound.start()
@@ -63,6 +65,10 @@ export function walk(camera, blocks, sound, ground, puddle) {
     if (e.code === 'Space') {
       e.preventDefault()
       if (!e.repeat) queueJump()
+      return
+    }
+    if (e.code === 'KeyH' && !e.repeat) {
+      $('#hints').click()
       return
     }
     if (e.code === 'KeyM' && !e.repeat) {

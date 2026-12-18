@@ -1,3 +1,4 @@
+import { guide } from './guide'
 import { east } from './east'
 import { west } from './west'
 import { ninth } from './ninth'
@@ -84,6 +85,7 @@ async function run() {
   $('#quality').onchange = resize
   resize()
   const player = walk(camera, blocks, sound, ground, puddle)
+  const showHint = guide(blocks)
   let last = performance.now(),
     time = 0,
     adapt = 1
@@ -99,6 +101,7 @@ async function run() {
     player.locked = story.phase === 'sealed' || story.phase === 'closing'
     const inside = player.tick(dt, time)
     story.update(dt, time, player, camera, blocks)
+    showHint(player, story)
     jar.value = story.phase === 'collected'
     ground.runoff.value = story.runoff || 0
     const dx = player.x - key.target.position.x
@@ -149,6 +152,7 @@ async function run() {
       city,
       mirrors,
       story,
+      showHint,
     }
   draw(last)
   $('#load').remove()

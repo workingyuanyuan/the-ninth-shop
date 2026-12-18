@@ -1,3 +1,4 @@
+import { marketBlocks } from './marketBlocks.js'
 import * as T from 'three'
 
 export function west({
@@ -8,6 +9,10 @@ export function west({
   block,
   mat,
   steel,
+  tile,
+  dark,
+  white,
+  upper,
   ink,
   wood,
   cream,
@@ -275,7 +280,7 @@ export function west({
   for (const [x, z, i] of [
     [-56, 9, 2],
     [-67, 12, 0],
-    [-77, 8, 4],
+    [-76.4, 8, 4],
     [-56, 21, 0],
     [-74, 23, 1],
     [-121, 10, 1],
@@ -342,4 +347,28 @@ export function west({
       for (let k = -5; k <= 5; k++) lantern(x + k * 0.86, y, z, 0.385, (j + k) % 3 ? ivory : silk)
     }
   }
+  marketBlocks({
+    box,
+    post,
+    line,
+    span,
+    panel,
+    block,
+    mat,
+    steel,
+    ink,
+    wood,
+    cream,
+    rust,
+    tile,
+    dark,
+    white,
+    red,
+    upper,
+    blue,
+    jade,
+    honey,
+    ivory,
+    lantern,
+  })
 }

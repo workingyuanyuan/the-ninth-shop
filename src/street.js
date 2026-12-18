@@ -225,6 +225,7 @@ export async function street(scene, block) {
   lots.forEach(building)
   const plantBed = trees(scene, line, random, block, box, post)
   const tools = {
+    scene,
     animations,
     plantBed,
     add,

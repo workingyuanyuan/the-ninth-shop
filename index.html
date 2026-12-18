@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
     <link rel="icon" href="data:," />
-    <title>雨上がり • 東京</title>
+    <title>The Ninth Shop</title>
     <style>
       * {
         box-sizing: border-box;
@@ -28,26 +28,103 @@
         inset: 0;
         display: grid;
         place-items: center;
-        letter-spacing: 0.4em;
+        font:
+          400 clamp(23px, 5vw, 56px) Georgia,
+          'Times New Roman',
+          serif;
+        letter-spacing: 0.085em;
+        color: #ffe6be;
         background: #19181a;
         z-index: 3;
       }
-      #tip {
+      #intro,
+      #guide,
+      #focus {
         position: fixed;
-        bottom: 6%;
+        pointer-events: none;
+        color: #fff4e0;
+        text-shadow:
+          0 2px 6px #140900,
+          0 0 12px #140900;
+      }
+      #intro {
+        inset: 0;
+        background: linear-gradient(0deg, #100908e6, #14090073 25%, transparent 60%);
+        transition: opacity 0.42s;
+      }
+      #intro > div {
+        position: absolute;
+        bottom: 12%;
+        left: 6%;
+        right: 6%;
+      }
+      h1 {
+        margin: 0.16em 0;
+        font:
+          400 clamp(29px, 6vw, 84px)/1.1 Georgia,
+          'Times New Roman',
+          serif;
+        letter-spacing: 0.055em;
+      }
+      #intro b {
+        display: block;
+        width: 111px;
+        height: 9px;
+        background: radial-gradient(circle, #ffda94 2px, transparent 2.6px) left center/12.33px 100%;
+        filter: drop-shadow(0 0 5px #ffb447);
+      }
+      #intro p {
+        font-size: clamp(14px, 1.45vw, 20px);
+        margin: 0.85em 0 1.5em;
+        letter-spacing: 0.14em;
+      }
+      #tip {
+        color: #eedeca;
+        font-size: clamp(11px, 1.1vw, 14px);
+        line-height: 1.8;
+      }
+      #guide {
+        bottom: 7%;
         left: 50%;
         transform: translateX(-50%);
-        background: #161417ac;
-        backdrop-filter: blur(12px);
-        padding: 10px 19px;
-        border-radius: 32px;
-        font-size: 13px;
-        letter-spacing: 1px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
         width: max-content;
-        max-width: calc(100% - 28px);
-        text-align: center;
-        pointer-events: none;
-        transition: opacity 0.45s;
+        max-width: 94%;
+        padding: 10px 36px;
+        font-size: clamp(13px, 1.3vw, 16px);
+        letter-spacing: 0.07em;
+        background: linear-gradient(90deg, transparent, #130e0bd9 8%, #130e0bd9 92%, transparent);
+      }
+      #guide[hidden],
+      #focus[hidden],
+      #guide svg[hidden] {
+        display: none;
+      }
+      #guide svg {
+        flex: none;
+        margin: 0;
+        color: #ffce82;
+        filter: drop-shadow(0 0 4px #ffaf4d77);
+      }
+      #distance {
+        font: 13px system-ui;
+        color: #ffd79c;
+        white-space: nowrap;
+      }
+      #distance:empty {
+        display: none;
+      }
+      #focus {
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        filter: drop-shadow(0 1px 2px #000c);
+      }
+      #meter {
+        transform: rotate(-90deg);
+        transform-origin: center;
       }
       details {
         position: fixed;
@@ -136,15 +213,78 @@
         #jump {
           display: block;
         }
-        #tip {
-          bottom: 24%;
+        #intro > div {
+          bottom: 27%;
+        }
+        #guide {
+          bottom: 7%;
+          max-width: calc(100% - 186px);
+          padding-inline: 18px;
+          gap: 5px;
+        }
+      }
+      @media (pointer: coarse) and (max-width: 580px) {
+        #guide {
+          bottom: 23%;
+          max-width: 96%;
+        }
+      }
+      @media (max-height: 440px) {
+        #intro p {
+          margin: 6px 0;
+        }
+        #intro > div {
+          bottom: 26%;
+        }
+        details[open] {
+          max-height: 90dvh;
+          overflow: auto;
+        }
+        label {
+          margin: 8px 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #intro {
+          transition: none;
         }
       }
     </style>
   </head>
   <body>
-    <div id="load">雨上がり</div>
-    <div id="tip">點擊開始　·　WASD 移動　·　Shift 奔跑　·　空白鍵跳躍　·　滑鼠環視　·　Esc 釋放游標</div>
+    <div id="load">The Ninth Shop</div>
+    <div id="intro">
+      <div>
+        <b aria-hidden="true"></b>
+        <h1>The Ninth Shop</h1>
+        <p>沿著商店街，找出倒影裡的第九間店</p>
+        <span id="tip"
+          >點擊開始　·　WASD 移動　·　滑鼠環視　·　Shift 奔跑　·　空白鍵跳躍　·　H 切換引導　·　Esc
+          釋放游標</span
+        >
+      </div>
+    </div>
+    <div id="guide" hidden>
+      <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M10 1L18 18L10 14L2 18Z" fill="currentColor" />
+      </svg>
+      <span id="action" role="status"></span><span id="distance"></span>
+    </div>
+    <svg id="focus" hidden width="54" height="54" viewBox="0 0 54 54" fill="none" aria-hidden="true">
+      <circle cx="27" cy="27" r="1.8" fill="#fff" />
+      <circle cx="27" cy="27" r="20" stroke="#fff8" stroke-width="1.25" />
+      <circle
+        id="meter"
+        cx="27"
+        cy="27"
+        r="20"
+        stroke="#ffd28a"
+        stroke-width="3"
+        pathLength="1"
+        stroke-dasharray="1"
+        stroke-dashoffset="1"
+      />
+    </svg>
     <details>
       <summary aria-label="設定">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -157,6 +297,7 @@
       <label>視野<input id="fov" type="range" min="53" max="98" value="70" /></label>
       <label>解析度<input type="range" id="quality" min="45" max="150" value="100" /></label>
       <label>聲音<input type="checkbox" checked id="sound" /></label>
+      <label>探索引導<input type="checkbox" id="hints" checked /></label>
       <small id="mode"></small>
     </details>
     <div id="pad"><i></i></div>

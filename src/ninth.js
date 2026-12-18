@@ -154,6 +154,10 @@ export function ninth(scene, block, sound) {
   room.add(podium)
   barrier(0, -4.61, 1.28, 1.28)
   const lens = eye()
+  const iris = c.ice.clone()
+  lens.traverse((mesh) => {
+    if (mesh.material === c.ice) mesh.material = iris
+  })
   lens.scale.setScalar(0.68)
   lens.position.set(0, 1.406, -4.179)
   const cover = dome.clone()
@@ -191,11 +195,13 @@ export function ninth(scene, block, sound) {
   const state = { phase: 'hidden', open: 0, focus: 0, elapsed: 0, gate, shop }
   const v = new T.Vector3(),
     view = new T.Vector3(),
-    center = new T.Vector3(8.179, 1.406, Z)
+    center = new T.Vector3(8.179, 1.406, Z),
+    reflection = new T.Vector3(3.8, -1.56, Z)
   const finale = cabinet()
   let next = 0,
     previousYaw = 0,
-    glance = 0
+    glance = 0,
+    lost = 0
   function play(name, volume, position, rate = 1) {
     sound.oneShot(name, { volume, position, rate, room: true })
   }
@@ -204,15 +210,28 @@ export function ninth(scene, block, sound) {
       dz = p.z - Z
     camera.getWorldDirection(view)
     const range = Math.hypot(dx, dz)
-    const looking = dx > 0 && view.dot(v.set(dx * 0.61, -1.56, -dz * 0.61).normalize()) > 0.808
+    state.target = null
+    state.aimed = false
+    state.progress = 0
+    // Aim at the virtual shop below the street, exactly where the ground camera puts it.
+    // From a side alley, step past the jamb before trying to look down.
+    const atDoor = Math.abs(dz) < 1.18
+    const inStreet = dx > (atDoor ? 1.4 : 1.68) && dx < 6.4 && Math.abs(dz) < 2.42
     if (state.phase === 'hidden') {
       if (dx > 0 && range < 6.9 && time > next) {
         play('chime', 0.36, [3.6, 2.57, Z])
         next = time + 7
       }
-      const examining = range < 6.4 && looking && view.y < -0.18
-      glance = Math.max(0, glance + dt * (examining ? 1 : -1))
-      if (glance > 1.16 || (dx > 0 && dx < 1.47 && Math.abs(dz) < 1.18)) {
+      if (inStreet) state.target = reflection
+      const examining =
+        inStreet && view.y < -0.21 && view.dot(v.copy(reflection).sub(camera.position).normalize()) > 0.9
+      lost = examining ? 0 : lost + dt
+      glance = Math.max(0, glance + dt * (examining ? 1 : lost > 0.18 ? -1 : 0))
+      state.progress = Math.min(1, glance / 1.16)
+      state.aimed = examining
+      if (glance >= 1.16 || (dx > 0 && dx < 1.47 && atDoor)) {
+        state.target = null
+        lost = 0
         state.phase = 'opening'
         next = time + 7
         play('chime', 0.45, [3.6, 2.57, Z], 0.79)
@@ -235,8 +254,14 @@ export function ninth(scene, block, sound) {
     lens.rotation.set(-p.pitch, p.yaw + pi / 2, 0, 'YXZ')
     if (state.phase === 'open') {
       v.copy(center).sub(camera.position)
-      const watching = p.x > 5.86 && p.x < 8.3 && v.length() < 2.21 && view.dot(v.normalize()) > 0.923
-      state.focus = T.MathUtils.clamp(state.focus + (watching ? dt : -dt * 2), 0, 2.4)
+      const near = p.x > 5.86 && p.x < 7.98 && v.length() < 2.21
+      if (near) state.target = center
+      const watching = near && view.dot(v.normalize()) > 0.923
+      lost = watching ? 0 : lost + dt
+      state.focus = T.MathUtils.clamp(state.focus + dt * (watching ? 1 : lost > 0.2 ? -1.4 : 0), 0, 2.4)
+      state.aimed = watching
+      state.progress = state.focus / 2.4
+      iris.emissiveIntensity = 2.7 + Math.sin(time * 4) + state.progress * 6
       if (state.focus === 2.4) {
         state.phase = 'closing'
         previousYaw = p.yaw

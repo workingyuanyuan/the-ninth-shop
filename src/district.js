@@ -1,7 +1,10 @@
+import { commons } from './commons'
 import { crossesTransit } from './layout'
 import * as T from 'three'
 import { batch } from './street'
 export function district({
+  scene,
+  animations,
   plantBed,
   add,
   box,
@@ -299,6 +302,28 @@ export function district({
     block(x, z, w + 0.12, d + 0.12)
     plantBed(x, z, w, d)
   }
+  commons({
+    scene,
+    box,
+    block,
+    line,
+    post,
+    mat,
+    add,
+    tile,
+    white,
+    wood,
+    dark,
+    steel,
+    ink,
+    red,
+    cream,
+    plantBed,
+    animations,
+    bench,
+    teal,
+    glow,
+  })
   const stone = mat(0x918f85, { map: tile.map }),
     verm = mat(0xc04a21, { map: tile.map, roughness: 0.44 })
   const sx = 17.65,

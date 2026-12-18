@@ -41,6 +41,8 @@ export function puddle(x, z) {
     j = Math.floor(z * 64) & 1023
   if (Math.hypot((x - 1.56) / 2.39, (z + 3.65) / 3.45) < 0.96) return true
   const paved =
+    (Math.abs(x - 24.3) < 2.87 && Math.abs(z - 10.2) < 2.87) ||
+    (Math.abs(x + 25) < 3.86 && Math.abs(z - 15) < 2.48) ||
     (x < -2.43 && x > -5.25 && ((z > -26 && z < -11) || (z > -3 && z < 19))) ||
     (x > 2.43 && x < 5 && z > 0 && z < 23) ||
     z > 30.53 ||
