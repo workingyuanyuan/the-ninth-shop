@@ -14,6 +14,8 @@ export function collection() {
     stone = paint(0xc2b99e),
     red = paint(0xd5311f),
     pine = paint(0x154737)
+  teak.userData.surface = 'wood'
+  stone.userData.surface = 'stone'
   const lit = (color, power) =>
     new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: power })
   const light = lit(0xffb251, 2.6),
@@ -61,7 +63,7 @@ export function collection() {
   mesh(dome, sphere, gold, 0, 1.527, 0, 0.07)
   batch(dome)
   const types = []
-  for (let k = 0; k < 4; k++) {
+  for (let k = 0; k < 5; k++) {
     const g = new T.Group()
     disk(g, black, -0.136, 0.934, 0.224)
     disk(g, teak, -0.147, 0.95, 0.124)
@@ -137,6 +139,25 @@ export function collection() {
         )
       }
       for (const s of [-1, 1]) box(g, stone, s * 0.121, 0.3, 0.12, 0.056, 0.67, 0.067).rotation.z = s * 0.39
+    } else if (k === 4) {
+      box(g, teak, 0, 0.08, 0, 1.36, 0.16, 0.63)
+      box(g, slate, 0, 0.44, -0.29, 1.31, 0.65, 0.034)
+      mesh(g, cylinder, light, 0, 0.493, -0.257, 0.205, 0.022, 0.205).rotation.x = pi / 2
+      for (const side of [-1, 1]) {
+        box(g, red, side * 0.626, 0.46, 0.248, 0.048, 0.64, 0.048)
+        box(g, black, 0, 0.823, side * 0.206, 1.452, 0.041, 0.433).rotation.x = side * 0.28
+      }
+      for (let i = -6; i <= 6; i++) {
+        box(g, i % 2 ? stone : red, 0.103 * i, 0.084, 0.321, 0.102, 0.146, 0.012)
+        mesh(g, sphere, i % 3 ? red : light, i * 0.101, 0.68 + 0.002 * i * i, 0.32, 0.04, 0.052, 0.04)
+      }
+      for (let i = -2; i <= 2; i++) {
+        const r = 0.121 - Math.abs(i) * 0.03
+        const x = i * 0.23
+        mesh(g, sphere, red, x, 0.22 + r, 0.06, r, r, 1.3 * r)
+        mesh(g, cylinder, stone, x, 0.22 + r, 0.06 + r, 0.83 * r, 0.012, 0.83 * r).rotation.x = pi / 2
+        box(g, black, x, 0.19, 0.06, r * 0.95, 0.078, 0.085)
+      }
     } else {
       for (let i = -2; i <= 2; i++)
         for (const s of [-1, 1]) {
@@ -164,7 +185,29 @@ export function collection() {
       [0.153, 0.036, black],
     ])
       mesh(g, cylinder, m, 0.029, 0, z, r, 0.022, r).rotation.x = pi / 2
-    mesh(g, sphere, led, -0.094, 0.04, 0.099, 0.024)
+    // Knurled focus ring, aperture blades and the twin highlights on the glass.
+    for (let i = 0; i < 48; i++) {
+      const a = (i * pi) / 24
+      box(g, slate, 0.029 + Math.sin(a) * 0.077, Math.cos(a) * 0.077, 0.114, 0.004, 0.011, 0.006).rotation.z =
+        -a
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = (i * pi) / 4.5
+      box(g, slate, 0.029 + Math.sin(a) * 0.024, Math.cos(a) * 0.024, 0.164, 0.016, 0.005, 0.001).rotation.z =
+        -a - 0.28
+    }
+    mesh(g, sphere, ice, 0.017, 0.012, 0.166, 0.004)
+    mesh(g, sphere, ice, 0.034, -0.004, 0.166, 0.0017)
+    for (const x of [-0.14, 0.14]) {
+      for (const y of [-0.086, 0.086]) {
+        mesh(g, cylinder, gold, x, y, 0.08, 0.005, 0.006, 0.005).rotation.x = pi / 2
+        box(g, black, x, y, 0.083, 0.008, 0.0016, 0.001).rotation.z = y * 9
+      }
+      for (let i = 0; i < 12; i++) box(g, slate, x, 0.066 - i * 0.012, 0.072, 0.009, 0.004, 0.017)
+    }
+    for (let i = 0; i < 6; i++) box(g, black, -0.112 + i * 0.009, -0.034, 0.085, 0.0036, 0.022, 0.004)
+    mesh(g, cylinder, black, -0.094, 0.04, 0.087, 0.022, 0.012, 0.022).rotation.x = pi / 2
+    mesh(g, sphere, led, -0.094, 0.04, 0.099, 0.015)
     box(g, black, 0.083, 0.107, 0, 0.056, 0.028, 0.061)
     batch(g)
     return g

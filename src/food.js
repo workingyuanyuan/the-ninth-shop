@@ -130,6 +130,9 @@ function kit(scene, block, bar) {
         ),
       )
     : tiles(36, 16, '#fff8de')
+  wood.userData.surface = 'plank'
+  dark.userData.surface = 'wood'
+  if (bar) wall.userData.surface = 'plaster'
   const floor = bar ? dark : tiles(25, 24, '#ac9b85')
   function mesh(geo, m, x, y, z, w = 1, h = 1, d = 1) {
     const o = new T.Mesh(geo, m)

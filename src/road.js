@@ -1,3 +1,4 @@
+import { repairs } from './paving'
 import { outdoor } from './light'
 import { machines } from './layout'
 import { asset } from './assets'
@@ -31,14 +32,18 @@ function heights() {
   }
   const t = new T.DataTexture(data, size, size, T.RedFormat)
   t.wrapS = t.wrapT = T.RepeatWrapping
-  t.magFilter = t.minFilter = T.LinearFilter
+  t.magFilter = T.LinearFilter
+  t.minFilter = T.LinearMipmapLinearFilter
+  t.generateMipmaps = true
   t.needsUpdate = true
   return t
 }
 const wet = heights()
 export function puddle(x, z) {
-  const i = Math.floor(x * 64) & 1023,
-    j = Math.floor(z * 64) & 1023
+  // Shear the wetness coordinates away from the main street.
+  const drift = Math.sign(x) * Math.max(Math.abs(x) - 5, 0)
+  const i = Math.floor((x + 0.052 * drift) * 64) & 1023,
+    j = Math.floor((z + 0.271 * drift) * 64) & 1023
   if (Math.hypot((x - 1.56) / 2.39, (z + 3.65) / 3.45) < 0.96) return true
   const paved =
     (Math.abs(x - 24.3) < 2.87 && Math.abs(z - 10.2) < 2.87) ||
@@ -55,6 +60,7 @@ export async function road(scene, target, ferry) {
   const asphalt = await new T.TextureLoader().loadAsync(asset('asphalt.webp'))
   asphalt.wrapS = asphalt.wrapT = T.RepeatWrapping
   asphalt.anisotropy = 8
+  const repair = repairs()
   const matrix = new T.Matrix4(),
     time = { value: 0 },
     runoff = { value: 0 },
@@ -63,6 +69,7 @@ export async function road(scene, target, ferry) {
   material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, {
       mirror: { value: target.texture },
+      repair: { value: repair },
       project: { value: matrix },
       vessel: { value: ferry.position },
       wet: { value: wet },
@@ -72,7 +79,7 @@ export async function road(scene, target, ferry) {
       foot,
     })
     s.fragmentShader =
-      `uniform sampler2D wet,asphalt,mirror;
+      `uniform sampler2D wet,asphalt,mirror,repair;
   uniform mat4 project; uniform float time,runoff; uniform vec3 foot,vessel;
   float ring(vec2 p,float age){
     float r=length(p)-age*.56;
@@ -86,34 +93,61 @@ export async function road(scene, target, ferry) {
     vec2 q=P.xz;
     vec3 V=normalize(cameraPosition-P);
     float a=texture2D(asphalt,q*.39).r;
-    float b=texture2D(asphalt,q*.095).r;
+    float b=texture2D(asphalt,mat2(.086,.044,-.044,.086)*q).r;
+    float footprint=max(length(dFdx(q)),length(dFdy(q)));
+    float nearDetail=1.-smoothstep(.012,.085,footprint);
+    float drift=sign(q.x)*max(abs(q.x)-5.,0.);
     vec2 flow=q-vec2(runoff*1.36,0.);
-    float h=texture2D(wet,flow/16.).r;
+    float h=texture2D(wet,(flow+drift*vec2(.052,.271))/16.).r;
     float pool=smoothstep(.461,.516,h-.14*(a-.14));
     float threshold=length((q-vec2(1.56,-3.65))/vec2(2.39,3.45));
     float portal=1.-smoothstep(.89,1.04,threshold+.29*(a-.14));
     pool=max(pool,portal);
-    float stripe=(1.-smoothstep(.049,.057,abs(abs(q.x)-2.47)))*step(.075,a)*step(.19,b+a);
+    float wear=texture2D(wet,q*vec2(.83,.34)).r;
+    float paintEdge=abs(abs(q.x)-2.30)+.058*(b-a)+.027*(wear-.48);
+    float stripe=(1.-smoothstep(.041,.051+.28*footprint,paintEdge))*smoothstep(.12,.24,a+b+.46*(wear-.48));
     if(q.y< -26. || q.y>20. || (q.y<0. && q.y> -11.))stripe=0.;
     float grate=length(q-vec2(-.77,6.3));
     float man=(1.-smoothstep(.323,.332,grate));
     vec2 lid=q-vec2(-.77,6.3);
     float angle=atan(lid.y,lid.x);
     float studs=step(.27,cos(grate*180.))*step(-.45,cos(angle*floor(grate*30.+1.)*5.));
+    studs*=nearDetail;
     float metal=man*(step(.302,grate)+step(.01,abs(mod(grate,.063)-.031))*.4+studs*.65);
     pool*=1.-man;
     float grit=clamp(3.*a+.8*b,.15,1.4);
     vec3 diffuseRoad=vec3(.078,.08,.092)*grit*grit*(1.-.52*h)+vec3(.44,.41,.34)*stripe*grit;
     diffuseRoad=mix(diffuseRoad,vec3(.017+.03*metal),man);
-    // Staggered stone pavers on the garden paths, with pooled water in the joints.
-    if(q.x>5. && q.x<24. && q.y<0. && q.y> -28.){
-      vec2 tile=q*vec2(1.18,2.36);
-      tile.x+=.5*mod(floor(tile.y),2.);
-      vec2 edge=abs(fract(tile)-.5);
+    bool garden=q.x>5. && q.x<24. && q.y<0. && q.y> -28.;
+    bool market=q.x< -50. && abs(q.y+4.5)<3.6;
+    bool plaza=q.x>78. && q.y> -16. && q.y<20.;
+    float gloss=0.;
+    if(garden || market || plaza){
+      // Fired brick, large granite flags and staggered sandstone respectively.
+      vec2 size=market?vec2(.36,.18):plaza?vec2(.75):vec2(.85,.425);
+      vec2 tile=q/size;
+      if(!plaza)tile.x+=.5*mod(floor(tile.y),2.);
+      vec2 edge=(.5-abs(fract(tile)-.5))*size;
       float id=fract(sin(dot(floor(tile),vec2(56.,1.843)))*4211.);
-      float joint=smoothstep(.475,.492,max(edge.x,edge.y));
-      diffuseRoad=mix(vec3(.24,.222,.201)*(.63+.32*id+.7*a),vec3(.078),joint);
-      pool*=.39+.61*joint;
+      float seam=min(edge.x,edge.y)+.018*(b-.14);
+      float joint=(1.-smoothstep(.002,.008+.3*footprint,seam))*nearDetail;
+      float bevel=(1.-smoothstep(.005,.019,seam))*nearDetail;
+      vec3 stone=market?mix(vec3(.085,.054,.05),vec3(.17,.084,.055),id):
+                 plaza?mix(vec3(.078,.09,.105),vec3(.148,.155,.163),id):vec3(.24,.222,.201)*(.63+.32*id);
+      if(market && abs(abs(q.y+4.5)-2.16)<.18)stone=vec3(.206,.168,.106);
+      if(plaza && mod(floor(tile.y)+21.,6.)==0.)stone*=vec3(.59,.75,.84);
+      diffuseRoad=mix(stone*(.62+1.48*a+1.12*b+.36*(wear-.48)+.2*bevel),stone*.23,joint);
+      pool*=garden?.39+.61*joint:1.-.44*bevel;
+      gloss=.13*id-.46*joint;
+    }else if(q.y> -40.6){
+      vec2 mend=texture2D(repair,q/12.+.5+vec2(.015*(b-.14),.009*(a-.14))).rg;
+      float tracks=abs(abs(q.x+.11*sin(q.y*.55))-.78);
+      float wheel=(1.-smoothstep(.063,.26,tracks+.35*(b-.14)))*(1.-smoothstep(19.,27.,abs(q.y)));
+      float edge=1.-smoothstep(.01,.065,abs(h-.475));
+      float fines=smoothstep(.19,.32,a+.38*(b-.14));
+      diffuseRoad*=1.+.88*(wear-.48)-.22*wheel-.20*edge+.38*fines;
+      diffuseRoad*=1.-(1.-max(man,stripe))*(.65*mend.r+.38*mend.g);
+      gloss=(.34*wheel+.22*mend.r-.24*mend.g-.14*fines)*(1.-man);
     }
     vec4 c=project*vec4(P,1.);
     vec2 uv=c.xy/c.w*.5+.5;
@@ -131,7 +165,7 @@ export async function road(scene, target, ferry) {
     vec2 delta=grad*mix(.055,.005,pool)+wave*.006+ripple*.024;
     delta.y*=2.;
     delta+=man*(metal-.55)*.06;
-    float lod=mix(3.65,.36,pool)+.45*(.5-h);
+    float lod=mix(3.65-gloss*1.75,.36,pool)+.45*(.5-h);
     float wake=0.;
     if(q.y< -46.){
       vec2 swell=texture2D(wet,q*vec2(.012,.093)+time*vec2(.003,.014)).rr-.5;
@@ -142,7 +176,10 @@ export async function road(scene, target, ferry) {
       float phase=side-trail*.254;
       wake=smoothstep(0.,3.,trail)*(1.-smoothstep(8.,34.,trail))*exp(-abs(phase)*1.81);
       delta.y+=.044*wake*sin(phase*12.+chop*6.);
-      lod=.92;
+      float crest=texture2D(wet,q*vec2(.14,.79)+time*vec2(.024,-.115)).r-.48;
+      delta+=vec2(crest*.009,(.023+.045*wake)*crest);
+      wake*=.7+2.4*crest;
+      lod=.82+.46*abs(chop);
     }
     vec2 mUV=clamp(uv+delta,.002,.998);
     float radius=exp2(lod)/float(textureSize(mirror,0).y);
@@ -152,7 +189,7 @@ export async function road(scene, target, ferry) {
       refl+=(textureLod(mirror,mUV+stepUV,lod).rgb+textureLod(mirror,mUV-stepUV,lod).rgb)*(.2-.05*float(i));
     }
     float fresnel=pow(1.-max(0.,V.y),4.);
-    float weight=mix(.105+.26*h,.94,pool)*(.18+.80*fresnel);
+    float weight=mix(.105+.26*h+.17*gloss,.94,pool)*(.18+.80*fresnel);
     weight=max(weight,portal*.86);
     outgoingLight=outgoingLight*diffuseRoad*(1.-weight)+refl*weight;
     if(q.y< -46.)outgoingLight=vec3(.014,.035,.052)+refl*(.26+.56*fresnel)+wake*(.04+.4*a)*vec3(.83,.88,.94);

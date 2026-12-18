@@ -83,48 +83,145 @@
         font-size: clamp(11px, 1.1vw, 14px);
         line-height: 1.8;
       }
+      [hidden] {
+        display: none !important;
+      }
       #guide {
-        bottom: 7%;
+        bottom: 5%;
         left: 50%;
         transform: translateX(-50%);
         display: flex;
         align-items: center;
-        gap: 10px;
-        width: max-content;
-        max-width: 94%;
-        padding: 10px 36px;
-        font-size: clamp(13px, 1.3vw, 16px);
-        letter-spacing: 0.07em;
-        background: linear-gradient(90deg, transparent, #130e0bd9 8%, #130e0bd9 92%, transparent);
+        justify-content: center;
+        --w: min(16vw, 28vh, 254px);
+        animation: develop 0.55s ease-out;
       }
-      #guide[hidden],
-      #focus[hidden],
-      #guide svg[hidden] {
-        display: none;
+      #guide.raised {
+        --w: min(22vw, 42vh, 356px);
       }
-      #guide svg {
-        flex: none;
-        margin: 0;
-        color: #ffce82;
-        filter: drop-shadow(0 0 4px #ffaf4d77);
+      #guide > div {
+        position: relative;
+        background: linear-gradient(132deg, #eee5cd, #c3b496 80%, #e4d6ba);
+        padding: calc(var(--w) * 0.038) calc(var(--w) * 0.038) calc(var(--w) * 0.098);
+        width: var(--w);
+        transform: rotate(-4deg);
+        box-shadow:
+          1px 4px 12px #100901b5,
+          inset 0 1px 0 #fff8;
       }
-      #distance {
-        font: 13px system-ui;
-        color: #ffd79c;
-        white-space: nowrap;
+      #guide > div:only-child {
+        width: calc(var(--w) * 1.23);
       }
-      #distance:empty {
-        display: none;
+      #guide > div:nth-child(2) {
+        transform: translateY(-4%) rotate(2deg);
+      }
+      #guide > div:nth-child(3) {
+        transform: rotate(-1deg);
+      }
+      #guide > div:nth-child(4) {
+        transform: rotate(5deg);
+      }
+      #guide img,
+      #guide canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1.6;
+        filter: sepia(0.48) saturate(0.77) contrast(1.13);
+      }
+      #guide .developed {
+        background: #36312d;
+      }
+      #guide .developed canvas {
+        filter: grayscale(1) brightness(0.68);
+      }
+      #guide .negative canvas {
+        filter: grayscale(0.48) invert(1);
+      }
+      #guide .developed::after {
+        content: '';
+        position: absolute;
+        bottom: 4%;
+        left: 49%;
+        width: 4%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #ff623d;
+        box-shadow: 0 0 7px #e13f1e;
+      }
+      #guide .fragment {
+        background: #211915;
+      }
+      #guide .fragment img {
+        clip-path: inset(0 calc(100% - var(--reveal)) 0 0);
+      }
+      @keyframes develop {
+        from {
+          opacity: 0;
+          filter: brightness(2.4);
+        }
+        to {
+          opacity: 1;
+          filter: none;
+        }
       }
       #focus {
         top: 50%;
         left: 50%;
+        width: var(--size);
+        height: var(--size);
         transform: translate(-50%, -50%);
-        filter: drop-shadow(0 1px 2px #000c);
+        font: 12px monospace;
+        text-align: center;
+        padding-top: calc(var(--size) + 6px);
+        filter: drop-shadow(0 1px 2px #000b);
       }
-      #meter {
-        transform: rotate(-90deg);
-        transform-origin: center;
+      #focus::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border: 1.5px solid currentColor;
+        mask:
+          linear-gradient(90deg, #000 16%, transparent 16% 84%, #000 84%),
+          linear-gradient(#000 16%, transparent 16% 84%, #000 84%);
+        mask-composite: intersect;
+      }
+      #focus.ready {
+        color: #ffcb82;
+      }
+      #shutter {
+        pointer-events: none;
+        position: fixed;
+        inset: 0;
+        background: #090504;
+        opacity: 0;
+      }
+      #album,
+      #shoot {
+        position: fixed;
+        color: #fff5df;
+        background: #15110b66;
+        border: 1px solid #ffebd338;
+        border-radius: 24px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font: 12px monospace;
+        padding: 11px 13px;
+        top: 18px;
+        left: 18px;
+      }
+      #album[aria-pressed='true'] {
+        border-color: #fc9;
+      }
+      #shoot {
+        display: none;
+        top: auto;
+        right: 26px;
+        left: auto;
+        bottom: 102px;
+        padding: 14px;
+        border-radius: 50%;
       }
       details {
         position: fixed;
@@ -185,6 +282,9 @@
         background: #0001;
         pointer-events: none;
       }
+      #intro:not([style]) ~ #pad {
+        visibility: hidden;
+      }
       #pad i {
         position: absolute;
         inset: 32%;
@@ -216,17 +316,26 @@
         #intro > div {
           bottom: 27%;
         }
+        #album span {
+          display: none;
+        }
+        #shoot {
+          display: flex;
+        }
         #guide {
-          bottom: 7%;
-          max-width: calc(100% - 186px);
-          padding-inline: 18px;
-          gap: 5px;
+          bottom: 22%;
+          --w: min(20vw, 26vh);
         }
       }
-      @media (pointer: coarse) and (max-width: 580px) {
-        #guide {
-          bottom: 23%;
-          max-width: 96%;
+      @media (max-aspect-ratio: 1/1) {
+        #guide,
+        #guide.raised {
+          width: 82vw;
+          flex-wrap: wrap;
+          --w: 38vw;
+        }
+        #guide > div:only-child {
+          width: 60vw;
         }
       }
       @media (max-height: 440px) {
@@ -245,6 +354,9 @@
         }
       }
       @media (prefers-reduced-motion: reduce) {
+        #guide {
+          animation: none;
+        }
         #intro {
           transition: none;
         }
@@ -257,34 +369,28 @@
       <div>
         <b aria-hidden="true"></b>
         <h1>The Ninth Shop</h1>
-        <p>沿著商店街，找出倒影裡的第九間店</p>
+        <p>東京　・　夕暮れ</p>
         <span id="tip"
-          >點擊開始　·　WASD 移動　·　滑鼠環視　·　Shift 奔跑　·　空白鍵跳躍　·　H 切換引導　·　Esc
-          釋放游標</span
+          >點擊開始　·　WASD 移動　·　滑鼠環視　·　Shift 奔跑　·　空白鍵跳躍　·　E 或左鍵拍攝　·　H
+          查看相片　·　Esc 釋放游標</span
         >
       </div>
     </div>
-    <div id="guide" hidden>
-      <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">
-        <path d="M10 1L18 18L10 14L2 18Z" fill="currentColor" />
+    <div id="guide" hidden></div>
+    <div id="focus" hidden aria-hidden="true"></div>
+    <button type="button" id="album" aria-label="查看相片" hidden>
+      <svg width="18" height="17" viewBox="0 0 20 19" fill="none" stroke="currentColor" stroke-width="1.4">
+        <path d="M2 4v13h15M5 2h13v12H5zM5 11l4-4 3 3 2-2 4 4" />
+        <circle cx="14" cy="5.5" r="1" /></svg
+      ><span>H</span>
+    </button>
+    <button type="button" id="shoot" aria-label="快門" hidden>
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M2 7h6l2-3h6l2 3h6v15H2z" />
+        <circle cx="13" cy="14" r="5" />
       </svg>
-      <span id="action" role="status"></span><span id="distance"></span>
-    </div>
-    <svg id="focus" hidden width="54" height="54" viewBox="0 0 54 54" fill="none" aria-hidden="true">
-      <circle cx="27" cy="27" r="1.8" fill="#fff" />
-      <circle cx="27" cy="27" r="20" stroke="#fff8" stroke-width="1.25" />
-      <circle
-        id="meter"
-        cx="27"
-        cy="27"
-        r="20"
-        stroke="#ffd28a"
-        stroke-width="3"
-        pathLength="1"
-        stroke-dasharray="1"
-        stroke-dashoffset="1"
-      />
-    </svg>
+    </button>
+    <div id="shutter"></div>
     <details>
       <summary aria-label="設定">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -297,7 +403,7 @@
       <label>視野<input id="fov" type="range" min="53" max="98" value="70" /></label>
       <label>解析度<input type="range" id="quality" min="45" max="150" value="100" /></label>
       <label>聲音<input type="checkbox" checked id="sound" /></label>
-      <label>探索引導<input type="checkbox" id="hints" checked /></label>
+      <label>相片自動顯示與對焦框<input type="checkbox" id="hints" checked /></label>
       <small id="mode"></small>
     </details>
     <div id="pad"><i></i></div>

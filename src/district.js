@@ -326,6 +326,21 @@ export function district({
   })
   const stone = mat(0x918f85, { map: tile.map }),
     verm = mat(0xc04a21, { map: tile.map, roughness: 0.44 })
+  granite.userData.surface = 'stone'
+  iroko.userData.surface = 'plank'
+  stone.userData.surface = 'stone'
+  verm.userData.surface = 'paint'
+  const porcelain = new T.Color(0xd9e9df)
+  const shrineLamp = lightGlass.clone()
+  const gatePaint = verm.color.clone()
+  let drained = 0
+  animations.push((time, story, dt) => {
+    if (drained === Number(story.taken[0])) return
+    drained = T.MathUtils.clamp(drained + dt * (story.taken[0] ? 0.55 : -1), 0, 1)
+    verm.color.lerpColors(gatePaint, porcelain, drained)
+    shrineLamp.emissiveIntensity = lightGlass.emissiveIntensity * (1 - drained)
+    shrineLamp.color.copy(lightGlass.color).multiplyScalar(1 - drained)
+  })
   const sx = 17.65,
     sz = -13
   for (let j = 0; j < 4; j++) box(sx, 0.085 + j * 0.17, sz, 7 - j * 0.56, 0.17, 7 - j * 0.57, stone)
@@ -343,7 +358,7 @@ export function district({
   box(sx, 1.07, sz + 2.51, 1.32, 0.72, 0.64, wood)
   for (let i = 0; i < 11; i++) box(sx + (i - 5) * 0.117, 1.446, sz + 2.51, 0.056, 0.063, 0.66, ink)
   for (const s of [-1, 1]) {
-    box(sx + s * 1.33, 2.53, sz + 2.39, 0.32, 0.62, 0.32, lightGlass)
+    box(sx + s * 1.33, 2.53, sz + 2.39, 0.32, 0.62, 0.32, shrineLamp)
     for (let i = 0; i < 2; i++) box(sx + s * 1.33, 2.19 + i * 0.68, sz + 2.39, 0.39, 0.077, 0.39, ink)
   }
   for (let i = -3; i <= 3; i++) {
@@ -371,7 +386,7 @@ export function district({
       const x = sx + s * 2.8,
         z = -8 + j * 3.4
       post(x, 0.65, z, 0.081, 1.3, stone)
-      box(x, 1.36, z, 0.34, 0.39, 0.34, lightGlass)
+      box(x, 1.36, z, 0.34, 0.39, 0.34, shrineLamp)
       box(x, 1.62, z, 0.57, 0.13, 0.57, ink)
       block(x, z, 0.28, 0.28)
     }

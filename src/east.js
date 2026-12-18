@@ -169,8 +169,20 @@ export function east({
     }
   }
   const matrix = new T.Matrix4()
-  function rotate(t) {
-    const angle = t * 0.035
+  let angle = 0,
+    rewind = 0
+  function rotate(t, story, dt = 0) {
+    if (story?.taken[2]) {
+      rewind = Math.min(1, rewind + dt / 3.6)
+      angle -= (1 - rewind) * dt * 0.66
+      for (const m of fleet) m.count = Math.ceil(count * (1 - rewind))
+    } else {
+      if (rewind) {
+        rewind = 0
+        for (const m of fleet) m.count = count
+      }
+      angle = t * 0.035
+    }
     wheel.rotation.x = angle
     matrix.makeRotationX(-angle)
     for (let i = 0; i < count; i++) {

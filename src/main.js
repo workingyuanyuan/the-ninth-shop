@@ -1,5 +1,6 @@
 import { guide } from './guide'
 import { east } from './east'
+import { trim } from './trim'
 import { west } from './west'
 import { ninth } from './ninth'
 import { salonMirrors } from './mirrors'
@@ -31,6 +32,7 @@ async function run() {
   const { train, city, animations, tools } = await street(scene, block)
   east(tools)
   west(tools)
+  trim(tools)
   const mirrors = salonMirrors(scene, low)
   batch(scene)
   const story = ninth(scene, block, sound)
@@ -85,7 +87,7 @@ async function run() {
   $('#quality').onchange = resize
   resize()
   const player = walk(camera, blocks, sound, ground, puddle)
-  const showHint = guide(blocks)
+  const showHint = guide()
   let last = performance.now(),
     time = 0,
     adapt = 1
@@ -95,13 +97,12 @@ async function run() {
     const dt = Math.min(0.1, (now - last) * 0.001)
     last = now
     time += dt
-    for (const animate of animations) animate(time)
+    for (const animate of animations) animate(time, story, dt)
     city.update(time)
     traffic.update(time)
-    player.locked = story.phase === 'sealed' || story.phase === 'closing'
+    player.locked = ['sealed', 'closing', 'unbound'].includes(story.phase)
     const inside = player.tick(dt, time)
     story.update(dt, time, player, camera, blocks)
-    showHint(player, story)
     jar.value = story.phase === 'collected'
     ground.runoff.value = story.runoff || 0
     const dx = player.x - key.target.position.x
@@ -135,6 +136,12 @@ async function run() {
       fallback()
       finish(camera, adapt * story.fade, false, story.cut)
     }
+    if (story.pending >= 0) {
+      // HDR uses a packed intermediate. Take a single SDR print for the album.
+      if (hdr) finish(camera, adapt * story.fade, false, story.cut)
+      story.develop(screen)
+    }
+    showHint(player, story)
     requestAnimationFrame(draw)
   }
   if (import.meta.env.DEV)

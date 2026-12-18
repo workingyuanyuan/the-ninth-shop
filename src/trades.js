@@ -1,3 +1,4 @@
+import { batch } from './street'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -183,6 +184,7 @@ function shop(scene, block, salon, animations = []) {
   const floor = tiles(salon ? 18 : 30, salon ? 17 : 28, true),
     trim = tiles(16, 4),
     tileWall = tiles(48, 9)
+  wall.userData.surface = 'plaster'
   box(floor, 0, 0.02, -3.5, 7.5, 0.04, 7)
   box(wall, 0, 3.2, -3.5, 7.5, 0.12, 7)
   function partition(x, z, w, d) {
@@ -661,6 +663,7 @@ function shop(scene, block, salon, animations = []) {
       },
       14,
     )
+    timber.userData.surface = 'plank'
     const stripes = paint(
       256,
       512,
@@ -873,7 +876,24 @@ function shop(scene, block, salon, animations = []) {
     for (const z of [-1.39, -3.456, -5.52]) {
       local(3.247, z, -half, station)
       block(3.247, z, 0.73, 1.775)
-      local(1.879, z, half - 0.394, chair)
+      if (z === -3.456) {
+        // Swing the middle chair away from the mirror as the last print develops.
+        const salon = group
+        const swivel = new T.Group()
+        group = swivel
+        chair()
+        batch(swivel)
+        group = salon
+        swivel.traverse((o) => {
+          o.userData.moving = true
+        })
+        swivel.position.set(1.879, 0, z)
+        swivel.rotation.y = half - 0.394
+        salon.add(swivel)
+        animations.push((time, story, dt) => {
+          if (story.count === 3) swivel.rotation.y = T.MathUtils.damp(swivel.rotation.y, 0, 2.8, dt)
+        })
+      } else local(1.879, z, half - 0.394, chair)
       block(1.948, z, 1.372, 1.21)
     }
     local(-1.827, -6.491, 0, station)

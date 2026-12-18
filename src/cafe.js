@@ -183,6 +183,9 @@ export function cafe(scene, block) {
     },
     19,
   )
+  wood.userData.surface = 'plank'
+  dark.userData.surface = 'wood'
+  wall.userData.surface = 'plaster'
   box(mat(0xffffff, 0.46, 0, { map: floorMap }), 7.5, 0.01, 4, 7, 0.03, 8)
   box(wall, 7.5, 3.58, 4, 7, 0.14, 8)
   box(wall, 10.93, 1.8, 4, 0.14, 3.6, 8)

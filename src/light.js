@@ -1,3 +1,4 @@
+import { surfaceTexture, finishOf, applyFinish } from './surfaces'
 import { asset } from './assets'
 import * as T from 'three'
 // Buildings occlude their own interior lights. Avoid evaluating each BRDF on
@@ -12,7 +13,10 @@ const indoor = T.ShaderChunk.lights_fragment_begin.replace(
 )
 export const sun = new T.Vector3(-0.065, 0.15, -1).normalize()
 export async function light(scene, probes, low, jar) {
-  const tex = await new T.TextureLoader().loadAsync(asset('sky.webp'))
+  const [tex, finishMap] = await Promise.all([
+    new T.TextureLoader().loadAsync(asset('sky.webp')),
+    surfaceTexture(),
+  ])
   tex.colorSpace = T.SRGBColorSpace
   const sky = new T.Mesh(
     new T.SphereGeometry(170, 64, 32),
@@ -86,10 +90,12 @@ export async function light(scene, probes, low, jar) {
     if (!m?.isMeshStandardMaterial || patched.has(m)) return
     patched.add(m)
     const setup = m.onBeforeCompile
-    const variant = m.customProgramCacheKey() + !!m.userData.indoor
+    const finish = finishOf(m)
+    const variant = m.customProgramCacheKey() + !!m.userData.indoor + !!finish
     m.customProgramCacheKey = () => 'district-' + variant
     m.onBeforeCompile = (s) => {
       setup.call(m, s)
+      if (finish) applyFinish(s, finishMap, finish, m.userData.indoor)
       s.uniforms.gi = { value: probes }
       s.fragmentShader =
         'uniform highp sampler3D gi;\n' +

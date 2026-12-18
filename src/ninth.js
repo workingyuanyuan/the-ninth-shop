@@ -1,3 +1,4 @@
+import { exposures } from './film'
 import * as T from 'three'
 import { batch } from './street'
 import { collection } from './collection'
@@ -17,6 +18,10 @@ export function ninth(scene, block, sound) {
     walnut = paint(0x87462a),
     plaster = paint(0x69554f),
     dust = paint(0x424344)
+  wall.userData.surface = 'paint'
+  plaster.userData.surface = 'plaster'
+  walnut.userData.surface = 'plank'
+  dust.userData.surface = 'metal'
   const shell = (x, y, z, w, h, d, m) => box(room, m, x, y, z, w, h, d)
   const barrier = (x, z, w, d) => block(4 - z, Z + x, d, w)
   shell(0, 1.83, -7, 5.48, 3.66, 0.18, wall)
@@ -49,7 +54,7 @@ export function ninth(scene, block, sound) {
         if ((i * 7 + j * 3 + s) % 9 === 0) continue
         const g = new T.Group()
         const r = 0.221 + 0.066 * Math.sin(i * 13 + j * 9 + s)
-        g.add(types[(i + j + (s + 1)) % 4].clone(), dome.clone())
+        g.add(types[(i + j + (s + 1)) % types.length].clone(), dome.clone())
         g.position.set(2.305 * s, 0.69 + 0.638 * j + 0.266 * r, z)
         g.scale.setScalar(r)
         g.rotation.y = (-s * pi) / 2 + 0.23 * Math.sin(i + j)
@@ -192,10 +197,9 @@ export function ninth(scene, block, sound) {
   scene.add(apparition)
   const gate = [3.59, 4.09, Z - 0.87, Z + 0.87]
   const motion = document.querySelector('#motion')
-  const state = { phase: 'hidden', open: 0, focus: 0, elapsed: 0, gate, shop }
+  const state = { phase: 'hidden', open: 0, elapsed: 0, gate, shop }
   const v = new T.Vector3(),
     view = new T.Vector3(),
-    center = new T.Vector3(8.179, 1.406, Z),
     reflection = new T.Vector3(3.8, -1.56, Z)
   const finale = cabinet()
   let next = 0,
@@ -205,7 +209,11 @@ export function ninth(scene, block, sound) {
   function play(name, volume, position, rate = 1) {
     sound.oneShot(name, { volume, position, rate, room: true })
   }
+  const investigate = exposures(state, shop, apparition, c, play, sound)
   function update(dt, time, p, camera, blocks) {
+    const shot = p.shot
+    p.shot = false
+    state.flash = Math.max(0, state.flash - dt * 3.4)
     const dx = 4 - p.x,
       dz = p.z - Z
     camera.getWorldDirection(view)
@@ -215,8 +223,7 @@ export function ninth(scene, block, sound) {
     state.progress = 0
     // Aim at the virtual shop below the street, exactly where the ground camera puts it.
     // From a side alley, step past the jamb before trying to look down.
-    const atDoor = Math.abs(dz) < 1.18
-    const inStreet = dx > (atDoor ? 1.4 : 1.68) && dx < 6.4 && Math.abs(dz) < 2.42
+    const inStreet = dx > 0.47 && dx < 6.4 && Math.abs(dz) < 2.42
     if (state.phase === 'hidden') {
       if (dx > 0 && range < 6.9 && time > next) {
         play('chime', 0.36, [3.6, 2.57, Z])
@@ -224,12 +231,15 @@ export function ninth(scene, block, sound) {
       }
       if (inStreet) state.target = reflection
       const examining =
-        inStreet && view.y < -0.21 && view.dot(v.copy(reflection).sub(camera.position).normalize()) > 0.9
+        p.started &&
+        inStreet &&
+        view.y < -0.21 &&
+        view.dot(v.copy(reflection).sub(camera.position).normalize()) > 0.9
       lost = examining ? 0 : lost + dt
       glance = Math.max(0, glance + dt * (examining ? 1 : lost > 0.18 ? -1 : 0))
       state.progress = Math.min(1, glance / 1.16)
       state.aimed = examining
-      if (glance >= 1.16 || (dx > 0 && dx < 1.47 && atDoor)) {
+      if (glance >= 1.16) {
         state.target = null
         lost = 0
         state.phase = 'opening'
@@ -252,21 +262,11 @@ export function ninth(scene, block, sound) {
     }
     door.children.forEach((o, i) => (o.position.x = (i ? 1 : -1) * (0.416 + 0.867 * state.open)))
     lens.rotation.set(-p.pitch, p.yaw + pi / 2, 0, 'YXZ')
-    if (state.phase === 'open') {
-      v.copy(center).sub(camera.position)
-      const near = p.x > 5.86 && p.x < 7.98 && v.length() < 2.21
-      if (near) state.target = center
-      const watching = near && view.dot(v.normalize()) > 0.923
-      lost = watching ? 0 : lost + dt
-      state.focus = T.MathUtils.clamp(state.focus + dt * (watching ? 1 : lost > 0.2 ? -1.4 : 0), 0, 2.4)
-      state.aimed = watching
-      state.progress = state.focus / 2.4
+    if (['open', 'hunt', 'mirror', 'witness', 'return', 'invert'].includes(state.phase)) {
+      investigate(dt, time, p, camera, view, shot)
+      if (state.phase === 'closing') previousYaw = p.yaw
+      iris.emissive.setHex(['return', 'closing', 'sealed'].includes(state.phase) ? 0xff1005 : 0x63c5e5)
       iris.emissiveIntensity = 2.7 + Math.sin(time * 4) + state.progress * 6
-      if (state.focus === 2.4) {
-        state.phase = 'closing'
-        previousYaw = p.yaw
-        play('cloche', 0.37, [8.61, 2.4, Z])
-      }
     }
     if (state.phase === 'closing' || state.phase === 'sealed') {
       const before = state.elapsed
@@ -301,6 +301,31 @@ export function ninth(scene, block, sound) {
       T.MathUtils.smoothstep(t, 3.85, 4.33) +
       T.MathUtils.smoothstep(t, 4.33, 4.95) -
       T.MathUtils.smoothstep(t, 17.15, 18)
+    if (state.phase === 'unbound') {
+      state.elapsed += dt
+      state.fade = 1 - T.MathUtils.smoothstep(state.elapsed, 0, 0.86)
+      if (state.elapsed >= 1) {
+        state.phase = 'watched'
+        p.x = -1.15
+        p.z = Z
+        p.yaw = -pi / 2
+        p.pitch = 0.15
+        camera.position.set(p.x, 1.56, p.z)
+        camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ')
+        state.open = 0
+        shutter.position.y = 0
+        shutter.scale.y = 1
+        shutter.visible = true
+        blocks.push(gate)
+        play('latch', 0.59, [3.6, 1.7, Z], 0.51)
+      }
+    }
+    if (state.phase === 'watched') {
+      state.elapsed += dt
+      state.fade = T.MathUtils.smoothstep(state.elapsed, 1, 2.6)
+      state.watch(camera)
+      if (t < 3.1 && state.elapsed >= 3.1) play('chime', 0.36, [-5.25, 2.68, 0.5], 0.42)
+    }
     if (state.phase === 'collected') {
       state.elapsed += dt
       state.fade = T.MathUtils.smoothstep(state.elapsed, 18, 18.82)

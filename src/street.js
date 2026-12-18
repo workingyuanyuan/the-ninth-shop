@@ -34,6 +34,14 @@ export async function street(scene, block) {
     dark = mat(0x686769, { map: plaster }),
     white = mat(0xffffff, { map: plaster }),
     red = mat(0xc3361a)
+  steel.userData.surface = 'metal'
+  wood.userData.surface = 'wood'
+  tile.userData.surface = 'concrete'
+  dark.userData.surface = 'concrete'
+  const brick = mat(0x905c45, { map: plaster })
+  brick.userData.surface = 'brick'
+  white.userData.surface = 'plaster'
+  rust.userData.surface = 'metal'
   const glow = mat(0xfff5cf, { emissive: 0xffbe74, emissiveIntensity: 5 })
   const cube = new T.BoxGeometry(),
     plane = new T.PlaneGeometry()
@@ -150,7 +158,7 @@ export async function street(scene, block) {
         face.map.offset.y += (index % 2) * 0.164
       }
       face.emissiveMap = face.map
-      box(X(-(depth + setback) / 2), y + h / 2, z, depth - setback, h, w, style === 2 ? dark : tile)
+      box(X(-(depth + setback) / 2), y + h / 2, z, depth - setback, h, w, style === 2 ? brick : tile)
       panel(X(0.012 - setback), y + h / 2, z, w - 0.02, h, face, yaw)
       for (const s of [-1, 1]) {
         const end = z + s * (w / 2 - 0.17)

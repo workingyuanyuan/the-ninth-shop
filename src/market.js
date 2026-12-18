@@ -178,6 +178,9 @@ function shop(scene, block, book) {
       36,
     ),
   })
+  wood.userData.surface = 'wood'
+  dark.userData.surface = 'plank'
+  wall.userData.surface = 'plaster'
   box(floor, 0, 0.02, -3.5, 7.5, 0.04, 7)
   box(wall, 0, 1.655, -6.93, 7.5, 3.23, 0.14)
   block(0, -6.93, 7.5, 0.14)

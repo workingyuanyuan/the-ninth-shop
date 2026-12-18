@@ -27,6 +27,8 @@ export function eastQuarter({
     moss = mat(0x869588, { map: tile.map }),
     paper = mat(0xffdeb0, { emissive: 0xffaf63, emissiveIntensity: 0.63 })
 
+  clay.userData.surface = 'brick'
+  moss.userData.surface = 'plaster'
   function bed(x, z, w, d) {
     footing(x, z, w, 0.34, d, dark)
     box(x, 0.33, z, w + 0.04, 0.09, d + 0.04, tile)

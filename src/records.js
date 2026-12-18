@@ -297,6 +297,10 @@ export function records(scene, block, animations = []) {
       }
     }
   })
+  wall.userData.surface = 'plaster'
+  oak.userData.surface = 'wood'
+  ash.userData.surface = 'plank'
+  planks.userData.surface = 'plank'
   box(planks, 0, 0.013, -3.5, 7.5, 0.054, 7)
   box(felt, 0, 3.29, -3.5, 7.5, 0.12, 7)
   solid(wall, 0, 1.65, -6.92, 7.5, 3.3, 0.16)

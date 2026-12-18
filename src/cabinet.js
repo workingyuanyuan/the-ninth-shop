@@ -9,6 +9,7 @@ export function cabinet() {
   scene.background = new T.Color(0x050407)
   scene.fog = new T.FogExp2(0x050407, 0.057)
   const { types, eye, dome, box, teak, gold, black, ice, light, led, glass } = collection()
+  const bodycam = eye()
   const lamps = new T.Group(),
     gaze = [],
     fixed = new T.Group()
@@ -20,11 +21,11 @@ export function cabinet() {
       const x = i * 2.35,
         y = j * 2.27
       const display = new T.Group()
-      const id = (Math.abs(i) + Math.abs(j) * 3) % 4
+      const id = (Math.abs(i) + Math.abs(j) * 3) % types.length
       display.add(types[id].clone(), dome.clone())
       display.position.set(x, y, 0)
       fixed.add(display)
-      const camera = eye()
+      const camera = bodycam.clone()
       camera.position.set(x, y + 0.318, 0.654)
       camera.scale.setScalar(!i && !j ? 1 : 0.77)
       gaze.push(camera)

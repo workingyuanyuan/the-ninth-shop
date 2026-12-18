@@ -2,6 +2,7 @@ import { marketBlocks } from './marketBlocks.js'
 import * as T from 'three'
 
 export function west({
+  animations,
   box,
   post,
   line,
@@ -188,6 +189,24 @@ export function west({
 
   // Moonlit taiko stage. The drums face the alley; studded hoops project
   // beyond curved wooden shells on trestles of three different heights.
+  const moon = ivory.clone()
+  const skin = cream.clone()
+  const eclipse = new T.Color(0x31090a)
+  let darken = 0
+  animations.push((time, story, dt) => {
+    if (darken === Number(story.taken[1])) return
+    darken = T.MathUtils.clamp(darken + dt * (story.taken[1] ? 0.68 : -1), 0, 1)
+    moon.emissive.setHex(0xff0d02)
+    moon.emissiveIntensity = 1.45 + Math.sin(time * 15) * (1 - darken)
+    if (!darken) {
+      moon.emissive.copy(ivory.emissive)
+      moon.emissiveIntensity = 2.4
+    }
+    skin.color.lerpColors(cream.color, eclipse, darken)
+    ivory.emissiveIntensity = 2.4 * (1 - darken)
+    silk.emissiveIntensity = 1.5 * (1 - darken)
+    ivory.color.setHex(0xffebc3).lerp(eclipse, darken)
+  })
   const sx = -105
   box(sx, 0.58, 22, 14, 1.16, 7, wood)
   block(sx, 22, 14, 7)
@@ -197,7 +216,7 @@ export function west({
   const disc = (x, y, z, r, d, m) => {
     post(x, y, z, r, d, m, 40).rotation.x = pi / 2
   }
-  disc(sx, 4.42, 24.84, 2.12, 0.08, ivory)
+  disc(sx, 4.42, 24.84, 2.12, 0.08, moon)
   for (let j = 0; j < 14; j++) {
     const x = sx + (j % 2 ? -1 : 1) * (1.18 + rand() * 4.2)
     box(x, 2.8 + rand() * 2.62, 24.7 - j * 0.01, 1.5 + rand() * 2.5, 0.08 + rand() * 0.13, 0.08, gold)
@@ -227,7 +246,7 @@ export function west({
       line([x + s * r * 0.81, 1.18, z - 0.45 * r], [x - s * r * 0.88, y - 0.31 * r, z - 0.45 * r], 0.075, ink)
       line([x + s * r * 0.81, 1.18, z + 0.45 * r], [x - s * r * 0.88, y - 0.31 * r, z + 0.45 * r], 0.075, ink)
       disc(x, y, z + s * r * 0.79, r * 0.88, 0.124, ink)
-      disc(x, y, z + s * r * 0.83, r * 0.8, 0.129, cream)
+      disc(x, y, z + s * r * 0.83, r * 0.8, 0.129, skin)
     }
     for (let k = 0; k < 20; k++) {
       const a = (pi * k) / 10

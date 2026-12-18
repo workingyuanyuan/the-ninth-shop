@@ -245,6 +245,8 @@ export class Soundscape {
           const distance = Math.hypot(x - position[0], y - position[1], z - position[2])
           amount /= 1 + (distance / radius) ** 2
         }
+        if (name === 'gears' && this.taken?.[2]) amount = 0
+        if (name === 'furin' && this.taken?.[1]) amount = 0
         if (machine) amount *= x < -5.25 && x > -12.25 && Math.abs(z + 22.25) < 3.75 ? 1 : 0.07
         else if (name === 'cafe') {
           const doorway = Math.hypot(x - DOOR_X, z - DOOR_Z)
