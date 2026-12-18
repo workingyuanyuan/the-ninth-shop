@@ -1,3 +1,4 @@
+import { transit } from './transit'
 import * as T from 'three'
 import { street, batch } from './street'
 import { bake } from './bake'
@@ -22,12 +23,17 @@ async function run() {
     sound = new Soundscape()
   const blocks = [],
     block = (x, z, w, d) => blocks.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2])
-  const train = await street(scene, block)
+  const { train, city, animations } = await street(scene, block)
   batch(scene)
   const probes = await bake(scene)
-  scene.add(train)
+  const traffic = transit()
+  scene.add(train, city.ferry, traffic.root)
   const key = await light(scene, probes, low)
-  const reflected = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType })
+  const reflected = new T.WebGLRenderTarget(1, 1, {
+    type: T.HalfFloatType,
+    generateMipmaps: true,
+    minFilter: T.LinearMipmapLinearFilter,
+  })
   const ground = await road(scene, reflected)
   const target = new T.WebGLRenderTarget(1, 1, {
     type: T.HalfFloatType,
@@ -76,10 +82,14 @@ async function run() {
     const dt = Math.min(0.1, (now - last) * 0.001)
     last = now
     time += dt
+    for (const animate of animations) animate(time)
+    city.update(time)
+    traffic.update(time)
     const inside = player.tick(dt, time)
+    sound.followBus(traffic.bus.position)
     adapt = T.MathUtils.damp(adapt, 1 + inside * 0.94, 1.8, dt)
-    const transit = (sound.elapsed % 72) - 10
-    train.visible = transit >= 0 && transit < 15
+    const trainTime = (sound.elapsed % 72) - 10
+    train.visible = trainTime >= 0 && trainTime < 15
     train.position.x = trainCenter(sound.elapsed) - 41
     if (train.visible || trainWasVisible) renderer.shadowMap.needsUpdate = true
     trainWasVisible = train.visible
@@ -87,10 +97,10 @@ async function run() {
     ground.reflect(renderer, camera, time)
     renderer.setRenderTarget(target)
     renderer.render(scene, camera)
-    finish(camera, adapt, !!hdr, time)
+    finish(camera, adapt, !!hdr)
     if (hdr && !hdr.present(screen)) {
       fallback()
-      finish(camera, adapt, false, time)
+      finish(camera, adapt, false)
     }
     requestAnimationFrame(draw)
   }

@@ -31,8 +31,9 @@ const AMBIENT_LAYERS = {
     { position: [3.25, 0.3, 11], volume: 0.16, radius: 2.8, fade: 0.9, phase: 0.82 },
   ],
   motor: [
-    { position: [-3.45, 1, 7], volume: 0.095, radius: 1.45, fade: 0.7, phase: 0.17 },
-    { position: [3.45, 1, -10], volume: 0.085, radius: 1.55, fade: 0.7, phase: 0.69 },
+    { position: [-4.64, 1, 5.33], volume: 0.095, radius: 1.45, fade: 0.7, phase: 0.17 },
+    { position: [-11.52, 0.93, -22.25], volume: 0.156, radius: 3.64, fade: 0.7, phase: 0.53, machine: true },
+    { position: [9.52, 1, -24.3], volume: 0.085, radius: 1.55, fade: 0.7, phase: 0.69 },
   ],
   cafe: [{ position: [9, 1.05, 4], volume: 0.34, radius: 6, fade: 1.3 }],
 }
@@ -149,6 +150,42 @@ export class Soundscape {
     return pan
   }
 
+  // Engine harmonics and tyre wash follow the bus around the boulevard.
+  followBus(position) {
+    if (this.ctx?.state !== 'running') return
+    const ctx = this.ctx,
+      now = ctx.currentTime
+    if (!this.bus) {
+      const pan = this.spatial(...position.toArray(), this.outdoor)
+      const gain = ctx.createGain()
+      gain.gain.value = 0
+      gain.connect(pan)
+      const engine = ctx.createOscillator()
+      engine.type = 'triangle'
+      engine.connect(gain)
+      engine.start()
+      const hiss = ctx.createBufferSource()
+      hiss.buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate)
+      const data = hiss.buffer.getChannelData(0)
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+      hiss.loop = true
+      const filter = ctx.createBiquadFilter()
+      filter.type = 'bandpass'
+      filter.frequency.value = 690
+      filter.Q.value = 0.51
+      hiss.connect(filter).connect(gain)
+      hiss.start()
+      this.bus = { gain, pan, engine }
+    }
+    const { x, z } = this.previousPosition
+    const dx = position.x - x,
+      d = Math.hypot(dx, position.z - z)
+    const { gain, pan, engine } = this.bus
+    smooth(pan.positionX, position.x, now, 0.025)
+    smooth(engine.frequency, 67 / (1 + (0.026 * dx) / d), now)
+    smooth(gain.gain, 0.081 * Math.max(0, 1 - d / 42) ** 3 * (1 - 0.88 * this.inside), now, 0.05)
+  }
+
   beginLoops(name, buffer) {
     const configs = AMBIENT_LAYERS[name]
     if (!configs) return
@@ -162,7 +199,7 @@ export class Soundscape {
       gain.gain.value = 0
       source.connect(gain)
 
-      const destination = name === 'cafe' ? this.room : this.outdoor
+      const destination = name === 'cafe' || spec.machine ? this.room : this.outdoor
       if (spec.position) {
         const pan = this.spatial(...spec.position, destination)
         gain.connect(pan)
@@ -194,15 +231,16 @@ export class Soundscape {
     smooth(this.outdoor.frequency, 16000 * Math.pow(0.061, this.inside), now)
     smooth(this.room.gain, 0.2 + 0.8 * this.inside, now)
     for (const [name, layers] of this.loops) {
-      for (const { position, volume, radius, gain } of layers) {
+      for (const { position, volume, radius, gain, machine } of layers) {
         let amount = volume
         if (position) {
           const distance = Math.hypot(x - position[0], y - position[1], z - position[2])
           amount /= 1 + (distance / radius) ** 2
         }
-        if (name === 'cafe') {
+        if (machine) amount *= x < -5.25 && x > -12.25 && Math.abs(z + 22.25) < 3.75 ? 1 : 0.07
+        else if (name === 'cafe') {
           const doorway = Math.hypot(x - DOOR_X, z - DOOR_Z)
-          amount *= this.inside + (1 - this.inside) / (1 + (doorway / 1.5) ** 2)
+          amount *= x > 4 && x < 11 && z > 0 && z < 8 ? 1 : 1 / (1 + (doorway / 1.5) ** 2)
         } else {
           amount *= 1 - this.inside * 0.82
         }
@@ -286,16 +324,17 @@ export class Soundscape {
 
   step(type) {
     if (this.ctx?.state !== 'running') return
-    const volume = { wet: 0.26, wood: 0.14, splash: 0.19 }[type]
+    const volume = { wet: 0.26, wood: 0.14, tile: 0.162, splash: 0.19 }[type]
     if (!volume) return
     this.foot *= -1
     const variant = type === 'wood' ? '' : ['', '2', '3'][Math.floor(Math.random() * 3)]
     if (type === 'splash') this.oneShot('wet' + variant, { volume: 0.12, rate: 0.9 + Math.random() * 0.16 })
-    this.oneShot(type + variant, {
+    // Shorter, brighter sole impact on a hard tiled floor.
+    this.oneShot(type === 'tile' ? 'wet' + variant : type + variant, {
       volume: volume * (0.85 + Math.random() * 0.26),
-      rate: 0.91 + Math.random() * 0.17,
+      rate: (type === 'tile' ? 1.15 : 0.91) + Math.random() * 0.17,
       footPan: this.foot * 0.17,
-      room: type === 'wood',
+      room: type === 'wood' || type === 'tile',
     })
   }
 

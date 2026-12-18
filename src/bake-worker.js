@@ -1,7 +1,7 @@
-const MIN_X = -12
+const MIN_X = -14
 const MIN_Z = -30
 const VOXELS_PER_METER = 4
-const WIDTH = 96
+const WIDTH = 112
 const HEIGHT = 48
 const DEPTH = 216
 const SLICE = WIDTH * HEIGHT
@@ -10,7 +10,7 @@ const GROUND_SIZE = WIDTH * DEPTH
 
 const SUN_RGB = [12, 5.3, 1.7]
 const GROUND_ALBEDO = 0.095
-const SAMPLE_COUNT = 24
+const SAMPLE_COUNT = 56
 
 function ray(x, y, z) {
   const length = Math.hypot(x, y, z)

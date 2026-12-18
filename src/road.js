@@ -1,3 +1,4 @@
+import { outdoor } from './light'
 import { asset } from './assets'
 import * as T from 'three'
 // CPU and shader sample the same periodic wetness field.
@@ -37,7 +38,10 @@ const wet = heights()
 export function puddle(x, z) {
   const i = Math.floor(x * 64) & 1023,
     j = Math.floor(z * 64) & 1023
-  return (Math.abs(x) < 2.67 || (x > 2.67 && z < 0 && z > -7)) && wet.image.data[i + j * 1024] > 125
+  const paved =
+    (x < -2.43 && x > -5.25 && ((z > -26 && z < -11) || (z > -3 && z < 19))) ||
+    (x > 2.43 && x < 5 && z > 0 && z < 23)
+  return !(x > 5 && x < 24 && z < 0 && z > -28) && !paved && z > -40.6 && wet.image.data[i + j * 1024] > 125
 }
 export async function road(scene, target) {
   const asphalt = await new T.TextureLoader().loadAsync(asset('asphalt.webp'))
@@ -64,7 +68,7 @@ export async function road(scene, target) {
     return sin(r*160.)*exp(-abs(r)*31.)*(1.-smoothstep(.05,.88,age));
   }
   ` +
-      s.fragmentShader.replace(
+      s.fragmentShader.replace('#include <lights_fragment_begin>', outdoor).replace(
         '#include <opaque_fragment>',
         `
     vec3 P=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
@@ -75,7 +79,7 @@ export async function road(scene, target) {
     float h=texture2D(wet,q/16.).r;
     float pool=smoothstep(.461,.516,h-.14*(a-.14));
     float stripe=(1.-smoothstep(.049,.057,abs(abs(q.x)-2.47)))*step(.075,a)*step(.19,b+a);
-    if(q.y<0. && q.y>-7. && q.x>0.)stripe=0.;
+    if(q.y< -26. || q.y>20. || (q.y<0. && q.y> -11.))stripe=0.;
     float grate=length(q-vec2(-.77,6.3));
     float man=(1.-smoothstep(.323,.332,grate));
     vec2 lid=q-vec2(-.77,6.3);
@@ -86,6 +90,16 @@ export async function road(scene, target) {
     float grit=clamp(3.*a+.8*b,.15,1.4);
     vec3 diffuseRoad=vec3(.078,.08,.092)*grit*grit*(1.-.52*h)+vec3(.44,.41,.34)*stripe*grit;
     diffuseRoad=mix(diffuseRoad,vec3(.017+.03*metal),man);
+    // Staggered stone pavers on the garden paths, with pooled water in the joints.
+    if(q.x>5. && q.x<24. && q.y<0. && q.y> -28.){
+      vec2 tile=q*vec2(1.18,2.36);
+      tile.x+=.5*mod(floor(tile.y),2.);
+      vec2 edge=abs(fract(tile)-.5);
+      float id=fract(sin(dot(floor(tile),vec2(56.,1.843)))*4211.);
+      float joint=smoothstep(.475,.492,max(edge.x,edge.y));
+      diffuseRoad=mix(vec3(.24,.222,.201)*(.63+.32*id+.7*a),vec3(.078),joint);
+      pool*=.39+.61*joint;
+    }
     vec4 c=project*vec4(P,1.);
     vec2 uv=c.xy/c.w*.5+.5;
     vec2 grad=vec2(texture2D(asphalt,q*.39+.003).r-a,texture2D(asphalt,q*.39-.003).r-a);
@@ -97,25 +111,33 @@ export async function road(scene, target) {
     float age=mod(time+seed*6.,4.1);
     vec2 fromDrop=(fract(q*1.25)-.5)*.8;
     ripple+=.24*pool*normalize(fromDrop+.00001)*ring(fromDrop,age*1.43)*(1.-smoothstep(.29,.4,length(fromDrop)));
-    vec2 delta=grad*mix(.28,.014,pool)+wave*.007+ripple*.035;
-    delta.y*=2.4;
+    // Filter the reflection in texture space before adding small-scale distortion.
+    vec2 delta=grad*mix(.055,.005,pool)+wave*.006+ripple*.024;
+    delta.y*=2.;
     delta+=man*(metal-.55)*.06;
-    float rough=mix(.023,.0009,pool)*(1.3-h);
-    vec3 refl=vec3(0.);
-    for(int i=0;i<7;i++){
-     float t=float(i)*2.4;
-     vec2 st=uv+delta+vec2(.46*cos(t),sin(t))*rough*sqrt(float(i));
-     refl+=texture2D(mirror,clamp(st,.002,.998)).rgb;
+    float lod=mix(3.65,.36,pool)+.45*(.5-h);
+    if(q.y< -46.){
+      vec2 swell=texture2D(wet,q*vec2(.012,.093)+time*vec2(.003,.014)).rr-.5;
+      float chop=texture2D(wet,q*vec2(.056,.35)-time*vec2(.04,.076)).r-.5;
+      delta=vec2(.022*chop,.115*swell.x+.052*chop);
+      lod=.92;
     }
-    refl/=7.;
+    vec2 mUV=clamp(uv+delta,.002,.998);
+    float radius=exp2(lod)/float(textureSize(mirror,0).y);
+    vec3 refl=textureLod(mirror,mUV,lod).rgb*.4;
+    for(int i=1;i<=3;i++){
+      vec2 stepUV=vec2(0.,float(i)*radius);
+      refl+=(textureLod(mirror,mUV+stepUV,lod).rgb+textureLod(mirror,mUV-stepUV,lod).rgb)*(.2-.05*float(i));
+    }
     float fresnel=pow(1.-max(0.,V.y),4.);
     float weight=mix(.105+.26*h,.94,pool)*(.18+.80*fresnel);
     outgoingLight=outgoingLight*diffuseRoad*(1.-weight)+refl*weight;
+    if(q.y< -46.)outgoingLight=vec3(.014,.035,.052)+refl*(.26+.56*fresnel);
     #include <opaque_fragment>
   `,
       )
   }
-  const ground = new T.Mesh(new T.PlaneGeometry(140, 160), material)
+  const ground = new T.Mesh(new T.PlaneGeometry(340, 340), material)
   ground.rotation.x = -Math.PI / 2
   ground.receiveShadow = true
   scene.add(ground)

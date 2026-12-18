@@ -1,3 +1,4 @@
+import { roomAt, flooring } from './layout'
 import { MathUtils, Vector2 } from 'three'
 const $ = (s) => document.querySelector(s)
 export function walk(camera, blocks, sound, ground, puddle) {
@@ -132,9 +133,10 @@ export function walk(camera, blocks, sound, ground, puddle) {
     const length = Math.hypot(move('x', velocity.x * dt), move('z', velocity.y * dt))
     const old = stride
     stride += (length / 0.765) * Math.PI
-    const inside = p.z > 0 && p.z < 8 ? MathUtils.smoothstep(p.x, 3.5, 5.3) : 0
+    const room = roomAt(p.x, p.z)
+    const inside = room ? MathUtils.smoothstep(Math.abs(p.x) - Math.abs(room[1]), -0.35, 1.35) : 0
     if (Math.floor(stride / Math.PI) > Math.floor(old / Math.PI)) {
-      const type = p.x > 4 && inside ? 'wood' : puddle(p.x, p.z) ? 'splash' : 'wet'
+      const type = room && inside > 0.3 ? flooring(room[0]) : puddle(p.x, p.z) ? 'splash' : 'wet'
       if (type === 'splash') ground.splash(p.x, p.z)
       sound.step(type)
     }

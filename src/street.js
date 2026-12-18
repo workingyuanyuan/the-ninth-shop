@@ -1,16 +1,22 @@
+import { lots } from './layout'
+import { district } from './district'
+import { produce, books } from './market'
+import { barber, laundry } from './trades'
+import { ramen, izakaya } from './food'
+import { records } from './records'
 import { asset } from './assets'
 import { trees } from './garden'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { ac, bike, cone, vending, plant } from './props'
+import { ac, bike, vending, plant } from './props'
 import { cafe } from './cafe'
 const pi = Math.PI,
   vec = (...a) => new T.Vector3(...a)
 export async function street(scene, block) {
   let state = 225
   const random = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296
-  const [shops, facade, plaster] = await Promise.all(
-    ['shops', 'facade', 'plaster'].map(async (n) => {
+  const [facade, plaster] = await Promise.all(
+    ['facade', 'plaster'].map(async (n) => {
       const t = await new T.TextureLoader().loadAsync(asset(n + '.webp'))
       t.colorSpace = T.SRGBColorSpace
       t.anisotropy = 8
@@ -97,233 +103,216 @@ export async function street(scene, block) {
       map: t,
       emissiveMap: t,
       emissive: 0xffffff,
-      emissiveIntensity: rows === 4 ? 0.24 : 0.065,
+      emissiveIntensity: 0.065,
       roughness: 0.7,
     })
   }
-  const store = Array.from({ length: 8 }, (_, i) => atlas(shops, i, 4)),
-    upper = store.slice(0, 6).map((_, i) => atlas(facade, i, 3))
-  const signs = [
-    '居酒屋',
-    'コイン洗濯',
-    '中華そば',
-    'たばこ',
-    '松風書店',
-    '理髪店',
-    'やきとり',
-    '青果市場',
-    '喫茶夕凪',
-  ].map((t, i) =>
-    label(
-      t,
-      ['#851c0e', '#145868', '#f8d8a3', '#cb442a', '#f6e3c0', '#155476', '#aa2013', '#165041', '#381e13'][i],
-      [2, 4].includes(i) ? '#44160d' : '#ffead0',
-      i === 3 ? 0.13 : 1.4,
-    ),
-  )
-  const shades = [rust, steel, red, dark, wood, steel, rust, mat(0x294a40)]
-  function building(side, z, w, id, style, stories) {
-    const yaw = (-side * pi) / 2,
-      base = id === 8 ? 3.65 : 3.35,
-      depth = id === 8 ? 7 : 8
-    const x = (side > 0 && z < 0 ? 10.6 : 4) * side,
+  const upper = Array.from({ length: 6 }, (_, i) => atlas(facade, i, 3))
+  const animations = []
+  const names = { produce, books, laundry, barber, ramen, izakaya, records }
+  const tints = [0x97c0ca, 0xb3a095, 0x916f60, 0xc7ad8d, 0xd0dae1, 0x7b6454]
+  function building([name, x, z, title, style, stories], index) {
+    const side = Math.sign(x),
+      yaw = (-side * pi) / 2,
       X = (b) => x - side * b
-    if (id !== 8) {
-      block(X(-4), z, 8, w)
-      box(X(-4.025), base / 2, z, 7.95, base, w, tile)
-      panel(X(-0.042), base / 2, z, w, base, store[id], yaw)
-      for (const s of [-1, 1])
-        box(x, 1.65, z + s * (w / 2 - 0.092), 0.21, 3.3, 0.17, style % 2 ? steel : wood)
-      if (id !== 3) {
-        const aw = box(X(0.48), 3.06, z, 1.16, 0.085, w - 0.14, shades[id])
-        aw.rotation.z = side * 0.28
-        box(X(1.03), 2.82, z, 0.075, 0.2, w - 0.14, shades[id])
-        for (let j = -w / 2 + 0.3; j < w / 2; j += 1.5)
-          line([X(0.04), 2.48, z + j], [X(0.94), 2.89, z + j], 0.019, steel)
-        for (let j = -1; j < 2; j++) box(X(0.38), 2.95, z + j * 1.75, 0.09, 0.04, 1.4, glow)
-      }
-      box(X(0.115), 0.06, z, 0.46, 0.12, w - 0.2, dark)
+    const w = name === 'cafe' ? 8 : 7.5,
+      base = name === 'cafe' ? 3.65 : 3.35,
+      depth = 7
+    if (name === 'cafe') {
+      const group = new T.Group()
+      cafe(group, block)
+      group.traverse((o) => {
+        if (o.material) o.material.userData.indoor = true
+      })
+      scene.add(group)
+    } else {
+      const unit = new T.Group()
+      unit.name = name
+      names[name](unit, (a, b, width, d) => block(X(b), z + side * a, d, width), animations)
+      unit.rotation.y = yaw
+      unit.position.set(x, 0, z)
+      unit.traverse((o) => {
+        if (o.material) o.material.userData.indoor = true
+      })
+      scene.add(unit)
     }
+    // Each upper storey has its own setbacks, trim and roofline.
+    const height = [4.1, 3.25, 3.64, 4.9, 3.15, 5.65, 3.48, 4.41][index]
+    let y = base
     for (let k = 0; k < stories; k++) {
-      const y = base + k * 5.8
-      box(X(-depth / 2), y + 2.9, z, depth, 5.8, w, style === 2 ? dark : tile)
-      panel(X(0.012), y + 2.9, z, w, 5.81, upper[style], yaw)
-      for (const s of [-1, 1])
-        panel(
-          X(-depth / 2),
-          y + 2.9,
-          z + s * (w / 2 + 0.01),
-          depth,
-          5.8,
-          upper[(style + 1) % 6],
-          s === 1 ? 0 : pi,
-        )
-      for (let f = 0; f < 2; f++) {
-        const by = y + f * 2.9
-        if ((style + f) % 3 === 0) {
-          box(X(0.39), by + 0.12, z, 0.83, 0.16, w - 0.35, dark)
-          for (let j = 0; j <= 2; j++) box(X(0.79), by + 0.25 + j * 0.48, z, 0.045, 0.044, w - 0.41, steel)
-          for (let j = -w / 2 + 0.22; j < w / 2 - 0.2; j += 0.155)
-            box(X(0.79), by + 0.72, z + j, 0.026, 0.98, 0.023, steel)
-          for (const s of [-1, 1]) box(X(0.38), by + 0.69, z + s * (w / 2 - 0.21), 0.82, 1.12, 0.075, tile)
+      const setback = k * 1.18 + (index === 6 ? 0.49 : 0)
+      const h = k ? 3.24 : height
+      const face = upper[(style + k) % 6].clone()
+      face.color.set(tints[(index + k) % 6]).lerp(cream.color, 0.56)
+      face.map = face.map.clone()
+      if (h < 4.6) {
+        face.map.repeat.y *= 0.49
+        face.map.offset.y += (index % 2) * 0.164
+      }
+      face.emissiveMap = face.map
+      box(X(-(depth + setback) / 2), y + h / 2, z, depth - setback, h, w, style === 2 ? dark : tile)
+      panel(X(0.012 - setback), y + h / 2, z, w - 0.02, h, face, yaw)
+      for (const s of [-1, 1]) {
+        const end = z + s * (w / 2 - 0.17)
+        box(X(0.03 - setback), y + h / 2, end, 0.11, h, 0.23, style % 2 ? steel : dark)
+        for (let j = 0; j < 2; j++) {
+          const xx = X(-2.35 - j * 2.67)
+          box(xx, y + 1.53, end + s * 0.182, 1.64, 1.49, 0.055, ink)
+          box(xx, y + 1.53, end + s * 0.22, 1.51, 1.34, 0.03, j === index % 3 ? litWindow : steel)
+          box(xx, y + 1.53, end + s * 0.248, 0.049, 1.4, 0.06, ink)
+          box(xx, y + 0.81, end + s * 0.28, 1.74, 0.083, 0.26, dark)
         }
-        if (k === 0 && random() < 0.6) ac(scene, X(0.29), by + 0.31, z + w * 0.29, yaw)
       }
+      if ([0, 3, 5, 6].includes(index)) {
+        const by = y + 0.13
+        box(X(0.34 - setback), by, z, 0.74, 0.145, w - 0.42, dark)
+        for (const yy of [0.21, 1.09]) box(X(0.68 - setback), by + yy, z, 0.058, 0.053, w - 0.42, steel)
+        for (let j = -w / 2 + 0.22; j < w / 2 - 0.2; j += 0.154)
+          box(X(0.68 - setback), by + 0.65, z + j, 0.022, 0.89, 0.022, steel)
+        for (const s of [-1, 1])
+          box(X(0.34 - setback), by + 0.56, z + s * (w / 2 - 0.23), 0.72, 1.12, 0.081, tile)
+      }
+      if ((index + k) % 3 !== 1) ac(scene, X(0.26 - setback), y + 0.28, z + w * 0.29, yaw)
+      y += h
+      box(X(-3.39 - setback * 0.5), y, z, 7.46 - setback, 0.18, w + 0.06, style % 2 ? steel : dark)
     }
-    const top = base + stories * 5.8
-    for (const y of [base, top]) box(X(-depth / 2 + 0.11), y, z, depth + 0.41, 0.21, w + 0.08, dark)
-    post(X(0.12), top / 2, z - w * 0.47, 0.072, top, steel)
-    for (let y = 1; y < top; y += 1.36) post(X(0.12), y, z - w * 0.47, 0.09, 0.075, ink)
-    box(X(-2), top + 0.62, z, 2, 1.24, 2.9, tile)
-    if (random() < 0.72) {
-      post(X(-1.42), top + 1.5, z, 0.03, 3, steel)
-      line([X(-2.5), top + 2.85, z], [X(-0.32), top + 2.85, z], 0.02)
+    post(X(0.11), y / 2, z - w * 0.473, 0.066, y, steel)
+    for (let k = 1; k < y; k += 1.36) post(X(0.11), k, z - w * 0.473, 0.082, 0.071, ink)
+    box(X(-2.9), y + 0.55, z, 2.3, 1.1, 2.42, tile)
+    if (index % 2 === 0) {
+      post(X(-2.42), y + 1.58, z, 0.028, 3.16, steel)
+      line([X(-3.42), y + 3, z], [X(-1.4), y + 3, z], 0.02)
       for (let j = 0; j < 9; j++)
-        line([X(-2.5 + j * 0.24), top + 2.85, z - 0.42], [X(-2.5 + j * 0.24), top + 2.85, z + 0.42], 0.016)
+        line([X(-3.42 + j * 0.24), y + 3, z - 0.42], [X(-3.42 + j * 0.24), y + 3, z + 0.42], 0.016)
     }
-    const sz = z + side * (w * 0.5 - 0.79)
-    box(X(0.65), 4.17, sz, 0.72, 2.42, 0.22, ink)
-    for (const s of [-1, 1]) panel(X(0.65), 4.17, sz + s * 0.113, 0.672, 2.33, signs[id], s === 1 ? 0 : pi)
-    for (let j = 0; j < 2; j++) box(X(0.24), 3.45 + j * 1.55, sz, 0.54, 0.073, 0.07, steel)
+    if (index !== 6) {
+      const sz = z + side * (w * 0.5 - 0.66),
+        h = [1.8, 2.24, 2.7, 2.1, 2.65, 2.47, 2, 2.12][index]
+      const sign = label(
+        title,
+        ['#144971', '#1f5235', '#841608', '#eedfb7', '#285260', '#3d1909', '#274036', '#ab2117'][index],
+        index === 3 ? '#321d0a' : '#ffe4bf',
+        index === 3 ? 0.51 : 1.27,
+      )
+      box(X(0.63), 4.45, sz, 0.68, h, 0.2, ink)
+      for (const s of [-1, 1]) panel(X(0.63), 4.45, sz + s * 0.103, 0.63, h - 0.064, sign, s === 1 ? 0 : pi)
+      for (const yy of [3.86, 5.06]) box(X(0.23), yy, sz, 0.55, 0.07, 0.07, steel)
+    }
+    // Utility side of the building faces the lane behind the shops.
+    const back = X(-7)
+    const end = z + (name === 'books' || name === 'barber' || name === 'ramen' ? 1 : -1) * (w / 2 + 0.01)
+    if (['laundry', 'izakaya', 'books', 'barber', 'ramen'].includes(name)) {
+      const sideSign = label(title, index % 2 ? '#32271b' : '#213933', '#f0deb2', 0.22, false)
+      panel(X(-3.15), 2.39, end, 3.84, 0.82, sideSign, end > z ? 0 : pi)
+      for (let i = 0; i < 3; i++) box(X(-2.2 - i * 1.26), 0.8, end, 0.057, 1.57, 0.095, steel)
+    }
+    for (const j of [-2.72, 1.04]) {
+      box(back, 1.4, z + j, 0.084, 2.8, 0.124, steel)
+      box(back + 0.055 * side, 1.77, z + j, 0.19, 0.52, 0.37, dark)
+    }
+    box(back + 0.04 * side, 1.14, z - 0.68, 0.12, 2.26, 1.03, dark)
+    box(back + 0.12 * side, 1.58, z - 0.68, 0.04, 0.66, 0.64, ink)
+    box(back + 0.136 * side, 1.09, z - 0.32, 0.088, 0.09, 0.15, steel)
+    box(back + 0.31 * side, 2.43, z - 0.68, 0.8, 0.092, 1.72, steel)
+    ac(scene, back + side * 0.22, 0.05, z + 2.67, -yaw)
+    block(back + 0.22 * side, z + 2.67, 0.45, 0.85)
+    for (let k = 0; k < stories; k++) {
+      const h = k ? 3.24 : height
+      const y0 = base + (k ? height : 0)
+      panel(back + 0.02 * side, y0 + h / 2, z, w - 0.04, h, upper[(index + 2) % 6], -yaw)
+    }
   }
-  cafe(scene, block)
-  ;[2, 5, 7, 0, 4, 1, 6, 3].forEach((id, i) =>
-    building(-1, 21.25 - i * 7.5, 7.5, id, [3, 1, 4, 5, 0, 2, 3, 4][i], [2, 1, 1, 1, 2, 1, 2, 1][i]),
-  )
-  ;[
-    [20, 8, 3, 1, 2],
-    [12, 8, 6, 2, 1],
-    [4, 8, 8, 0, 1],
-    [-11, 8, 1, 4, 2],
-    [-19, 8, 2, 5, 1],
-    [-27, 8, 5, 3, 2],
-  ].forEach((a) => building(1, ...a))
-  // End of the cross street, and the rear of the block
-  for (let j = -1; j <= 1; j++) {
-    box(j * 8, 5.2, 25, 8, 10.4, 4, tile)
-    panel(j * 8, 1.7, 22.98, 8, 3.4, store[j + 2], pi)
-    panel(j * 8, 6.9, 22.97, 8, 7, upper[j + 2], pi)
-  }
-  block(0, 23, 10, 1)
-  for (let j = -1; j <= 1; j++) {
-    box(18, 5, -3 + j * 8, 5, 10, 8, dark)
-    panel(15.49, 1.7, -3 + j * 8, 8, 3.4, store[6 + j], -pi / 2)
-    panel(15.49, 6.7, -3 + j * 8, 8, 6.6, upper[2 + j], -pi / 2)
-  }
-  block(15.5, -3, 1, 26)
-  box(13.25, 1.35, 0.12, 4.55, 2.7, 0.25, dark)
-  block(13.25, 0.12, 4.55, 0.25)
-  box(13.25, 1.4, -0.013, 4.31, 2.48, 0.052, steel)
-  panel(13.25, 1.45, -0.05, 4.3, 2.5, store[3], pi)
-  // Pocket garden opens a corridor of sunlight to the cafe.
-  for (let i = 0; i < 21; i++) {
-    box(4.16, 0.34, -7.5 - i, 0.36, 0.68, 0.99, tile)
-    box(4.16, 0.7, -7.5 - i, 0.41, 0.085, 0.999, dark)
-    if (!(i % 2)) post(4.14, 0.94, -7.1 - i, 0.034, 0.5, steel)
-  }
-  box(4.14, 1.18, -17.5, 0.07, 0.06, 21, steel)
-  box(7.5, 0.19, -17.5, 6.5, 0.38, 21, dark)
-  box(7.5, 0.5, -7.12, 6.6, 0.63, 0.24, tile)
-  box(7.5, 0.84, -7.12, 6.65, 0.06, 0.29, dark)
-  block(7.5, -17.5, 7, 21)
-  for (let i = 0; i < 16; i++)
-    plant(scene, 4.5 + random() * 5.7, 0.39, -7.55 - random() * 0.6, random() * 6, i + 45)
-  for (let i = 0; i < 20; i++)
-    plant(scene, 4.65 + random() * 0.65, 0.39, -8.35 - i * 0.9, random() * 6, i + 18)
-  trees(scene, line, random)
-  // sidewalk paving, rain channels and grates
+  lots.forEach(building)
+  const plantBed = trees(scene, line, random, block)
+  const city = district({
+    plantBed,
+    box,
+    post,
+    line,
+    span,
+    panel,
+    label,
+    block,
+    mat,
+    steel,
+    ink,
+    wood,
+    cream,
+    rust,
+    tile,
+    dark,
+    white,
+    red,
+    glow,
+    upper,
+    random,
+  })
   for (const s of [-1, 1]) {
-    for (let j = -30; j < 23; j++) {
-      if (s > 0 && j >= -7 && j < 0) continue
-      box(s * 3.47, 0.008, j + 0.5, 1.06, 0.045, 0.993, tile)
-      box(s * 2.8, 0.005, j + 0.5, 0.25, 0.02, 0.983, dark)
+    for (let j = -26; j < 23; j++) {
+      if ((s > 0 && (j < 0 || j >= 23)) || (s < 0 && ((j >= -11 && j < -3) || j >= 19))) continue
+      const w = s < 0 ? 2.59 : j < 8 ? 1.34 : 2.34
+      box(s * (2.66 + w / 2), 0.008, j + 0.5, w, 0.045, 0.992, tile)
+      box(s * 2.55, 0.005, j + 0.5, 0.215, 0.02, 0.982, dark)
       if (j % 4 === 0) {
-        box(s * 2.8, 0.018, j + 0.5, 0.225, 0.01, 0.55, ink)
-        for (let i = 0; i < 16; i++) box(s * 2.8, 0.028, j + 0.24 + i * 0.034, 0.23, 0.012, 0.015, steel)
+        box(s * 2.55, 0.018, j + 0.5, 0.203, 0.01, 0.55, ink)
+        for (let i = 0; i < 16; i++) box(s * 2.55, 0.028, j + 0.24 + i * 0.034, 0.202, 0.012, 0.015, steel)
       }
     }
   }
-  const pots = [
-    [-1, 15],
-    [-1, 10.8],
-    [-1, 8.18],
-    [-1, 2],
-    [-1, -4],
-    [-1, -18],
-    [1, 8.58],
-    [1, 14.65],
-    [1, 0.65],
-    [1, -14.3],
-    [1, -22],
-  ]
-  for (const [s, z] of pots)
-    for (let i = 0; i < 3; i++) {
-      const x = s * (3.47 - random() * 0.32),
-        Z = z + i * 0.44
-      plant(scene, x, 0.03, Z, random() * 6, Math.floor(random() * 1000))
-      block(x, Z, 0.4, 0.38)
+  for (const [x, z, n] of [
+    [-4.86, 11, 3],
+    [-4.75, 2.87, 2],
+    [-4.68, -12.1, 3],
+    [4.5, 8.5, 2],
+    [3.56, 0.61, 2],
+    [4.6, 20.63, 3],
+    [-4.8, -20, 2],
+  ]) {
+    for (let i = 0; i < n; i++) {
+      const X = x + 0.23 * random()
+      plant(scene, X, 0.03, z + i * 0.42, random() * 6, Math.floor(random() * 1000))
+      block(X, z + i * 0.42, 0.4, 0.36)
     }
-  for (const [s, z] of [
-    [-1, 7],
-    [1, -10],
-    [-1, -16],
+  }
+  for (const [x, z] of [
+    [-4.64, 5.33],
+    [9.52, -24.3],
   ]) {
-    vending(scene, s * 3.44, 0.03, z, (-s * pi) / 2, s < 0 ? 1 : 0)
-    block(s * 3.44, z, 0.84, 1.24)
+    vending(scene, x, 0.03, z, (-Math.sign(x) * pi) / 2, x < 0 ? 1 : 0)
+    block(x, z, 0.84, 1.24)
   }
-  for (const [s, z] of [
-    [1, 10.25],
-    [-1, 3.89],
-    [1, 1.95],
-    [-1, -10],
-    [1, -18],
-    [1, 17],
-    [-1, 13.46],
+  for (const [x, z] of [
+    [4.15, 13.82],
+    [3.19, 1.88],
+    [-4.47, -17.36],
+    [-4.6, 17.64],
+    [-13, 10.4],
   ]) {
-    bike(scene, s * 3.18, 0.03, z, (-s * pi) / 2 + random() * 0.26)
-    block(s * 3.18, z, 0.54, 1.81)
+    bike(scene, x, 0.03, z, pi / 2 + random() * 0.26)
+    block(x, z, 0.56, 1.8)
   }
-  // A line of smaller shops beyond the tracks closes the view under the viaduct
-  for (let j = -4; j <= 4; j++) {
-    box(j * 7, 1.65, -49, 7, 3.3, 5, dark)
-    panel(j * 7, 1.65, -46.48, 7, 3.3, store[(j + 4) % 8])
-    box(j * 7, 3.32, -46.48, 7, 0.18, 1.48, ink)
-  }
-  // Railway fence and embankment
-  for (const x of [-14, 0, 14]) {
+  // Viaduct piers leave clear pedestrian passages to the waterfront.
+  for (let x = -56; x <= 56; x += 14) {
     box(x, 3.25, -35, 14, 0.79, 4, dark)
-    box(x, 2.79, -33.14, 14, 0.28, 0.35, steel)
-    for (let i = 0; i < 4; i++) box(x, 3.69 + i * 0.18, -33, 14, 0.045, 0.046, steel)
-    for (let i = 0; i < 14; i++) box(x + i - 7, 3.91, -33, 0.05, 0.9, 0.05, steel)
-    box(x - 6, 1.48, -34, 1.2, 3, 3, tile)
-
+    for (const s of [-1, 1]) {
+      const z = -35 + s * 2
+      box(x, 2.79, z, 14, 0.28, 0.35, steel)
+      for (let j = 0; j < 3; j++) box(x, 3.72 + j * 0.27, z, 14, 0.04, 0.046, steel)
+      for (let j = 0; j < 14; j++) box(x + j - 7, 3.91, z, 0.05, 0.9, 0.05, steel)
+      box(x, 3.25, z + s * 0.03, 14, 0.14, 0.1, rust)
+    }
+    box(x - 6, 1.48, -35, 1.2, 3, 3, tile)
+    box(x - 6, 2.62, -35, 2.46, 0.51, 3.85, dark)
+    block(x - 6, -35, 1.2, 3)
     post(x - 6, 6, -33.2, 0.09, 6, steel)
     span([x - 6, 8, -33.2], [x + 8, 8, -33.2], 0.22, 0.016)
-  }
-  for (let i = -4; i <= 4; i++) {
-    post(i, 0.52, -27, 0.043, 1.04, cream)
-    post(i, 0.85, -27, 0.044, 0.13, rust)
-  }
-  for (let i = 0; i < 2; i++) box(0, 0.44 + i * 0.5, -27, 8, 0.06, 0.07, cream)
-  block(0, -27, 12, 0.12)
-  for (let i = 0; i < 4; i++) {
-    cone(scene, 12, 0.02, -0.8 - 1.8 * i, random())
-    block(12, -0.8 - 1.8 * i, 0.4, 0.4)
-  }
-  for (let i = 0; i < 39; i++) {
-    const x = (random() - 0.5) * 175,
-      h = Math.abs(x) < 24 ? 3 + random() * 5 : 6 + random() * 26,
-      z = -80 - random() * 45
-    box(x, h / 2, z, 10, h, 9, dark)
-    for (let k = 0; k < h - 4; k += 5) panel(x, k + 2.5, z + 4.52, 10, 5, upper[i % 6])
-    post(x, h + 1, z, 0.09, 3, steel)
   }
   // Power distribution, service drops and transformer cans
   const warning = label('電柱注意', '#f4bc32', '#121419')
   for (const s of [-1, 1]) {
-    const x = s * 2.84
+    const x = s < 0 ? -3.77 : 3.04
     for (let i = 0; i < 4; i++) {
-      const z = 19 - i * 14 + (s > 0 ? -3 : 0)
+      const z = 18.8 - i * 14 + (s > 0 ? -2.8 : 0)
       post(x, 5.38, z, 0.155, 10.76, tile)
       block(x, z, 0.3, 0.3)
       post(x, 0.96, z, 0.16, 0.86, ink)
@@ -351,7 +340,7 @@ export async function street(scene, block) {
           0.011 + random() * 0.017,
         )
       for (let j = 0; j < 3; j++)
-        span([x, 5.42, z], [x - s * 7, 4.58 + j * 0.18, z + 5 + j * 0.16], 0.48, 0.014)
+        span([x, 5.42, z], [s > 0 ? -3.77 : 3.04, 4.58 + j * 0.18, z + (s > 0 ? 2.8 : -2.8)], 0.48, 0.014)
       for (let j = 0; j < 2; j++) {
         post(x + 0.41 * s, 7.55, z + j * 0.61, 0.27, 0.91, steel)
         for (let k = 0; k < 2; k++) post(x + 0.41 * s, 7.15 + k * 0.83, z + j * 0.61, 0.29, 0.074, dark)
@@ -362,75 +351,11 @@ export async function street(scene, block) {
       box(x - s * 0.94, 5.124, z, 0.52, 0.04, 0.25, glow)
     }
   }
-  // Fruit stands, paper lanterns, enamel address plates and shop hardware
-  const fruit = [mat(0xe57b13), mat(0xae2418), mat(0x91a548), mat(0xd7bc65)]
   const orb = new T.SphereGeometry(1, 9, 6)
-  for (let i = 0; i < 4; i++) {
-    const z = 4.05 + i * 0.615,
-      x = -3.56
-    block(x, z, 0.59, 0.66)
-    for (let j = 0; j < 3; j++) {
-      box(x, 0.18 + j * 0.25, z, 0.56, 0.23, 0.63, i % 2 ? wood : dark)
-      for (const y of [0.08, 0.265]) box(x + 0.284, y + j * 0.25, z, 0.022, 0.041, 0.636, tile)
-      box(x + 0.287, 0.2 + j * 0.25, z, 0.01, 0.046, 0.2, ink)
-    }
-    for (let k = 0; k < 25; k++)
-      add(
-        orb,
-        fruit[i],
-        x - 0.22 + (k % 5) * 0.106,
-        0.84 + random() * 0.03,
-        z - 0.235 + Math.floor(k / 5) * 0.115,
-      ).scale.set(0.059, 0.057, 0.059)
-  }
-  const address = label('西浅草 二丁目', '#234b45', '#f9f5e8', 0.2, false)
-  for (const [s, z] of [
-    [1, 8.23],
-    [-1, 1.92],
-    [-1, 9.1],
-    [1, 15.71],
-    [-1, -12.8],
-  ]) {
-    panel(s * 3.86, 1.725, z, 0.5, 0.139, address, (-s * pi) / 2)
-    box(s * 3.89, 1.725, z, 0.045, 0.163, 0.52, steel)
-  }
-  const paper = label('酒', '#e7541b', '#29190e', 1.7)
-  const lp = paper.map.image,
-    ctx = lp.getContext('2d')
-  ctx.fillStyle = '#ff6925'
-  ctx.fillRect(0, 0, 192, 768)
-  ctx.font = 'bold 162px "Noto Serif CJK JP",serif'
-  ctx.fillStyle = '#2b1308'
-  for (let i = 0; i < 3; i++) ctx.fillText('居酒屋'[i], 96, 255 + i * 127, 153)
-  ctx.fillStyle = '#50120262'
-  for (let j = 0; j < 55; j++) ctx.fillRect(0, j * 14, 192, 3)
-  const shape = Array.from(
-    { length: 51 },
-    (_, i) =>
-      new T.Vector2(
-        0.136 + 0.103 * Math.pow(Math.sin((i * pi) / 50), 0.48) + (i % 2) * 0.004,
-        i * 0.013 - 0.325,
-      ),
-  )
-  const lamp = new T.LatheGeometry(shape, 32)
-  paper.map.wrapS = T.RepeatWrapping
-  paper.map.repeat.set(4, 1)
-  for (const [s, z] of [
-    [-1, -3.46],
-    [-1, 0.3],
-    [1, 9.25],
-    [1, 14.6],
-    [1, -17],
-    [-1, -21.7],
-  ]) {
-    const x = s * (z === -17 ? 9.76 : 3.23)
-    post(x, 2.69, z, 0.012, 0.52, ink)
-    add(lamp, paper, x, 2.17, z)
-    for (const y of [1.82, 2.52]) post(x, y, z, 0.143, 0.06, ink)
-  }
   // Set the service lines down onto terminal poles
-  for (const x of [-2.84, 2.84]) {
+  for (const x of [-3.77, 3.04]) {
     post(x, 5.35, -33, 0.154, 10.7, tile)
+    block(x, -33, 0.31, 0.31)
     for (const y of [6, 8.85, 10.15]) box(x, y + 0.18, -33, 1.96, 0.15, 0.16, steel)
   }
   // Windblown leaves on the gutter line
@@ -469,7 +394,7 @@ export async function street(scene, block) {
   }
   batch(train)
   train.position.x = -200
-  return train
+  return { train, city, animations }
 }
 const matYellow = new T.MeshStandardMaterial({ color: 0xfdaf32 })
 const litWindow = new T.MeshStandardMaterial({ color: 0xd9cbb5, emissive: 0xffcd88, emissiveIntensity: 0.84 })
@@ -478,7 +403,14 @@ export function batch(scene) {
   const groups = new Map(),
     remove = []
   scene.traverse((o) => {
-    if (!o.isMesh || Array.isArray(o.material) || o.material.transparent || o.isInstancedMesh) return
+    if (
+      o.userData.moving ||
+      !o.isMesh ||
+      Array.isArray(o.material) ||
+      o.material.transparent ||
+      o.isInstancedMesh
+    )
+      return
     const key = o.material.uuid + o.castShadow + o.receiveShadow
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key).push(o)
