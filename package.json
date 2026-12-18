@@ -10,6 +10,7 @@
     "test:walk": "node test-walk.mjs",
     "dev": "vite",
     "build": "vite build && node portable.mjs",
+    "build:pages": "vite build --base=./",
     "preview": "vite preview"
   },
   "type": "module",
