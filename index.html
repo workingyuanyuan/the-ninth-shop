@@ -43,7 +43,9 @@
         border-radius: 32px;
         font-size: 13px;
         letter-spacing: 1px;
-        white-space: nowrap;
+        width: max-content;
+        max-width: calc(100% - 28px);
+        text-align: center;
         pointer-events: none;
         transition: opacity 0.45s;
       }
@@ -112,8 +114,26 @@
         border-radius: 50%;
         background: #fff6;
       }
+      #jump {
+        display: none;
+        position: fixed;
+        right: max(24px, env(safe-area-inset-right));
+        bottom: max(28px, env(safe-area-inset-bottom));
+        width: 60px;
+        height: 60px;
+        border: 1px solid #ffffff55;
+        border-radius: 50%;
+        background: #161417ac;
+        color: inherit;
+        font: inherit;
+        touch-action: none;
+      }
+      #jump:active {
+        background: #55505ada;
+      }
       @media (pointer: coarse) {
-        #pad {
+        #pad,
+        #jump {
           display: block;
         }
         #tip {
@@ -124,7 +144,7 @@
   </head>
   <body>
     <div id="load">雨上がり</div>
-    <div id="tip">點擊開始　·　WASD 步行　·　滑鼠環視　·　Esc 釋放游標</div>
+    <div id="tip">點擊開始　·　WASD 移動　·　Shift 奔跑　·　空白鍵跳躍　·　滑鼠環視　·　Esc 釋放游標</div>
     <details>
       <summary aria-label="設定">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -140,6 +160,7 @@
       <small id="mode"></small>
     </details>
     <div id="pad"><i></i></div>
+    <button id="jump" type="button">跳躍</button>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

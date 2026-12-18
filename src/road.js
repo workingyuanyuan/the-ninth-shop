@@ -39,6 +39,7 @@ const wet = heights()
 export function puddle(x, z) {
   const i = Math.floor(x * 64) & 1023,
     j = Math.floor(z * 64) & 1023
+  if (Math.hypot((x - 1.56) / 2.39, (z + 3.65) / 3.45) < 0.96) return true
   const paved =
     (x < -2.43 && x > -5.25 && ((z > -26 && z < -11) || (z > -3 && z < 19))) ||
     (x > 2.43 && x < 5 && z > 0 && z < 23) ||
@@ -54,6 +55,7 @@ export async function road(scene, target, ferry) {
   asphalt.anisotropy = 8
   const matrix = new T.Matrix4(),
     time = { value: 0 },
+    runoff = { value: 0 },
     foot = { value: new T.Vector3(0, 0, -10) }
   const material = new T.MeshStandardMaterial({ roughness: 1 })
   material.onBeforeCompile = (s) => {
@@ -64,11 +66,12 @@ export async function road(scene, target, ferry) {
       wet: { value: wet },
       asphalt: { value: asphalt },
       time,
+      runoff,
       foot,
     })
     s.fragmentShader =
       `uniform sampler2D wet,asphalt,mirror;
-  uniform mat4 project; uniform float time; uniform vec3 foot,vessel;
+  uniform mat4 project; uniform float time,runoff; uniform vec3 foot,vessel;
   float ring(vec2 p,float age){
     float r=length(p)-age*.56;
     return sin(r*160.)*exp(-abs(r)*31.)*(1.-smoothstep(.05,.88,age));
@@ -82,8 +85,12 @@ export async function road(scene, target, ferry) {
     vec3 V=normalize(cameraPosition-P);
     float a=texture2D(asphalt,q*.39).r;
     float b=texture2D(asphalt,q*.095).r;
-    float h=texture2D(wet,q/16.).r;
+    vec2 flow=q-vec2(runoff*1.36,0.);
+    float h=texture2D(wet,flow/16.).r;
     float pool=smoothstep(.461,.516,h-.14*(a-.14));
+    float threshold=length((q-vec2(1.56,-3.65))/vec2(2.39,3.45));
+    float portal=1.-smoothstep(.89,1.04,threshold+.29*(a-.14));
+    pool=max(pool,portal);
     float stripe=(1.-smoothstep(.049,.057,abs(abs(q.x)-2.47)))*step(.075,a)*step(.19,b+a);
     if(q.y< -26. || q.y>20. || (q.y<0. && q.y> -11.))stripe=0.;
     float grate=length(q-vec2(-.77,6.3));
@@ -118,6 +125,7 @@ export async function road(scene, target, ferry) {
     vec2 fromDrop=(fract(q*1.25)-.5)*.8;
     ripple+=.24*pool*normalize(fromDrop+.00001)*ring(fromDrop,age*1.43)*(1.-smoothstep(.29,.4,length(fromDrop)));
     // Filter the reflection in texture space before adding small-scale distortion.
+    wave.y+=pool*sin(flow.x*15.+q.y*1.37)*runoff*.53;
     vec2 delta=grad*mix(.055,.005,pool)+wave*.006+ripple*.024;
     delta.y*=2.;
     delta+=man*(metal-.55)*.06;
@@ -143,6 +151,7 @@ export async function road(scene, target, ferry) {
     }
     float fresnel=pow(1.-max(0.,V.y),4.);
     float weight=mix(.105+.26*h,.94,pool)*(.18+.80*fresnel);
+    weight=max(weight,portal*.86);
     outgoingLight=outgoingLight*diffuseRoad*(1.-weight)+refl*weight;
     if(q.y< -46.)outgoingLight=vec3(.014,.035,.052)+refl*(.26+.56*fresnel)+wake*(.04+.4*a)*vec3(.83,.88,.94);
     #include <opaque_fragment>
@@ -156,6 +165,7 @@ export async function road(scene, target, ferry) {
   const mirror = new T.PerspectiveCamera(),
     v = new T.Vector3()
   return {
+    runoff,
     splash(x, z) {
       foot.value.set(x, z, time.value)
     },

@@ -11,18 +11,18 @@ const indoor = T.ShaderChunk.lights_fragment_begin.replace(
   'if(directLight.visible) RE_Direct( directLight,',
 )
 export const sun = new T.Vector3(-0.065, 0.15, -1).normalize()
-export async function light(scene, probes, low) {
+export async function light(scene, probes, low, jar) {
   const tex = await new T.TextureLoader().loadAsync(asset('sky.webp'))
   tex.colorSpace = T.SRGBColorSpace
   const sky = new T.Mesh(
     new T.SphereGeometry(170, 64, 32),
     new T.ShaderMaterial({
-      uniforms: { image: { value: tex }, sun: { value: sun } },
+      uniforms: { jar, image: { value: tex }, sun: { value: sun } },
       side: T.BackSide,
       depthWrite: false,
       vertexShader: `varying vec3 ray;
   void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.);}`,
-      fragmentShader: `uniform sampler2D image; uniform vec3 sun; varying vec3 ray;
+      fragmentShader: `uniform sampler2D image; uniform vec3 sun;uniform bool jar; varying vec3 ray;
   // Blend four horizon views before each projection reaches its edges.
   // The cap uses a planar chart around the zenith with no angular singularity.
   vec3 horizon(vec3 d,vec2 axis,float base,float offset,float sat){
@@ -49,6 +49,21 @@ export async function light(scene, probes, low) {
     float r=length(d-sun);
     c*=vec3(1.5,1.65,1.9)+vec3(2.6,1.64,1.1)*exp(-r*3.);
     c+=vec3(1.,.42,.095)*(.022/(.012+r*r)*exp(-r*3.)+82.*(1.-smoothstep(.0105,.0125,r)));
+    if(jar){
+      // After the cut the sky itself has the glints and brass cap of a display globe.
+      vec3 R=reflect(d,normalize(d+vec3(.17,.15,-.3)));
+      float glint=exp(-520.*pow(abs(R.x+.61),2.))*smoothstep(.24,.38,-R.y)*(1.-smoothstep(.62,.78,-R.y));
+      c=c*vec3(.73,.85,1.04)+vec3(.92,.74,.45)*glint;
+      float radius=length(d.xz);
+      if(d.y>0.&&radius<.29){
+        float a=atan(d.z,d.x);
+        float brass=.26+.24*cos(a+.5)+.29*pow(abs(cos(a)),12.);
+        c=vec3(.12,.05,.021)+vec3(1.,.49,.14)*brass*(.38+.35*cos(radius*106.)+.15*cos(radius*301.));
+        vec2 stud=d.xz-.222*vec2(cos(floor(a*1.4324+.5)*.698132),sin(floor(a*1.4324+.5)*.698132));
+        c+=vec3(3.,1.54,.52)*(1.-smoothstep(.008,.013,length(stud)));
+        c+=vec3(.84,.38,.08)*(1.-smoothstep(.002,.004,abs(radius-.282)));
+      }
+    }
     gl_FragColor=vec4(c,1.);
   }`,
     }),

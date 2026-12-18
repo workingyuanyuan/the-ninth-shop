@@ -30,7 +30,7 @@ try {
   await p.goto(new URL('dist/Ameagari.html', import.meta.url).href)
   await p.waitForFunction(() => !document.querySelector('#load'), null, { timeout: 60000 })
   await p.mouse.click(320, 200)
-  await p.waitForFunction(() => window.decoded === 14, null, { timeout: 40000 })
+  await p.waitForFunction(() => window.decoded === 19, null, { timeout: 40000 })
   await p.screenshot({ path: 'shots/offline.png', timeout: 60000 })
   await p.keyboard.down('w')
   await p.evaluate(

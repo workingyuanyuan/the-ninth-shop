@@ -234,36 +234,13 @@ export function transit() {
     )
     for (const x of axles)
       add(new T.CylinderGeometry(0.076, 0.076, width - 0.22, 12), black, x, radius, 0, matte, 0, pi / 2)
-    let riders = 0
-    function passenger(x, z, y, driver = false) {
-      const i = driver ? 0 : 1 + (riders++ % 5)
-      const coat = [navy, 0x584342, 0x43484d, 0x837363, 0x2b2c36, 0x466456][i]
-      const hair = [0x15171d, 0x211813, 0x2a1c19, 0x5f5650, 0x171415, 0x372722][i]
-      const skin = [0xbe8768, 0xc99274, 0xbd8c72, 0xb88163, 0xb67d62, 0xd99b79][i]
+    function seat(x, z, y, driver = false) {
       box(navy, x - 0.159, y - 0.316, z, 0.11, 0.464, 0.437, matte, 0.052)
       box(0x667377, x - 0.159, y - 0.101, z, 0.112, 0.132, 0.276, matte, 0.038)
-      oval(coat, x, y - 0.34, z, 0.126, 0.217, 0.19)
-      oval(skin, x + 0.019, y - 0.124, z, 0.054, 0.089, 0.057)
-      oval(skin, x + 0.03, y - 0.006, z, 0.102, 0.124, 0.09)
-      oval(hair, x - 0.012, y + 0.034, z, 0.115, 0.111, 0.099)
-      oval(skin, x + 0.129, y - 0.021, z, 0.017, 0.023, 0.015)
-      if (i === 1 || i === 5) oval(hair, x - 0.079, y - 0.046, z, 0.064, 0.16, 0.101)
+      box(navy, x, y - 0.516, z, 0.402, 0.111, 0.437, matte, 0.034)
       if (driver) {
-        oval(navy, x, y + 0.098, z, 0.129, 0.069, 0.11)
-        box(black, x + 0.101, y + 0.072, z, 0.145, 0.017, 0.189, matte, 0.008)
-        box(ivory, x + 0.119, y - 0.233, z, 0.012, 0.097, 0.089, matte)
-        box(navy, x + 0.128, y - 0.258, z, 0.015, 0.131, 0.027, matte)
         add(new T.TorusGeometry(0.149, 0.016, 6, 24), black, x + 0.337, y - 0.283, z, matte, 0, -0.59, pi / 2)
         box(black, x + 0.394, y - 0.369, z, 0.18, 0.058, 0.067, matte, 0, -0.74)
-        box(black, x + 0.344, y - 0.286, z, 0.031, 0.027, 0.277, matte)
-      }
-      for (const s of [-1, 1]) {
-        oval(black, x + 0.122, y + 0.003, z + s * 0.035, 0.008, 0.007, 0.008)
-        oval(skin, x, y - 0.023, z + s * 0.088, 0.02, 0.029, 0.013)
-        if (driver) {
-          box(coat, x + 0.145, y - 0.269, z + s * 0.156, 0.324, 0.082, 0.087, matte, 0.036, -0.158)
-          oval(ivory, x + 0.312, y - 0.293, z + s * 0.148, 0.048, 0.04, 0.042)
-        }
       }
     }
     if (bus) {
@@ -306,7 +283,7 @@ export function transit() {
               box(silver, x + t, 0.554, s * (b + 0.059), 0.39, 0.05, 0.022)
             }
             box(black, x + 0.5, 2, s * b, 0.057, 1.166, 0.065)
-          } else if (j % 3 !== 1 && j !== 9) passenger(x + 0.45, s * 0.798, 1.856 + (j % 4) * 0.035)
+          } else if (j % 3 !== 1 && j !== 9) seat(x + 0.45, s * 0.798, 1.856 + (j % 4) * 0.035)
         }
         box(0x507279, s * (l - 0.026), 2, 0, 0.028, 1.144, width - 0.059, glass)
         box(black, s * l, 2, 0, 0.024, 1.206, 0.052)
@@ -317,7 +294,7 @@ export function transit() {
         for (let j = 0; j < 7; j++) box(black, -4.36, 0.542 + j * 0.063, s * (b + 0.005), 0.836, 0.027, 0.022)
         for (let j = 0; j < 11; j++) box(silver, -2.36 + j * 0.32, 3.044, s * 0.924, 0.073, 0.146, 0.021)
       }
-      passenger(l - 0.637, 0.63, 1.989, true)
+      seat(l - 0.637, 0.63, 1.989, true)
     }
     if (truck) {
       const badge = label('東 京　青 果 便', '#f7eddb', '#194838')
@@ -349,7 +326,7 @@ export function transit() {
         for (let j = 0; j < 3; j++) box(silver, -1.69, 0.841 + j * 0.548, s * 0.631, 0.057, 0.067, 0.156)
       }
       box(black, -1.676, 1.422, 0, 0.018, 1.48, 0.019)
-      passenger(0.99, 0.295, 1.514, true)
+      seat(0.99, 0.295, 1.514, true)
     }
     if (taxi) {
       const badge = label('都 南 タ ク シ ー', '#111517', '#f6d485')
@@ -390,8 +367,8 @@ export function transit() {
       const meter = label('賃 走', '#290a04', '#ff381b', 1.7)
       box(black, 1.017, 1.013, -0.412, 0.113, 0.132, 0.294, matte, 0.011)
       decal(meter, 1.077, 1.017, -0.412, 0.248, 0.09, pi / 2)
-      passenger(0.304, 0.367, 1.174, true)
-      passenger(-0.782, -0.418, 1.183)
+      seat(0.304, 0.367, 1.174, true)
+      seat(-0.782, -0.418, 1.183)
     }
     flush(body)
     body.rotation.y = sign === 1 ? 0 : pi
@@ -399,13 +376,13 @@ export function transit() {
     root.add(body)
     traffic.push({ body, wheels, radius, sign, phase })
   }
-  vehicle('bus', 10.15, 2.42, 0.467, [-2.96, 3.08], lanes.near, 1, 58)
-  vehicle('truck', 3.36, 1.46, 0.282, [-1.064, 1.141], lanes.far, -1, 37)
-  vehicle('taxi', 4.64, 1.714, 0.328, [-1.396, 1.346], lanes.near, 1, 128)
+  vehicle('bus', 10.15, 2.42, 0.467, [-2.96, 3.08], lanes.near, 1, 161)
+  vehicle('truck', 3.36, 1.46, 0.282, [-1.064, 1.141], lanes.far, -1, 140)
+  vehicle('taxi', 4.64, 1.714, 0.328, [-1.396, 1.346], lanes.near, 1, 231)
   function update(timeSeconds) {
     for (const { body, wheels, radius, sign, phase } of traffic) {
       const distance = timeSeconds * (sign > 0 ? 8.9 : 10.41)
-      body.position.x = sign * (((distance + phase) % 150) - 75)
+      body.position.x = sign * (((distance + phase) % 356) - 178)
       for (const axle of wheels) axle.rotation.z = -distance / radius
     }
   }

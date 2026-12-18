@@ -224,7 +224,8 @@ export async function street(scene, block) {
   }
   lots.forEach(building)
   const plantBed = trees(scene, line, random, block, box, post)
-  const city = district({
+  const tools = {
+    animations,
     plantBed,
     add,
     box,
@@ -247,7 +248,8 @@ export async function street(scene, block) {
     glow,
     upper,
     random,
-  })
+  }
+  const city = district(tools)
   for (const s of [-1, 1]) {
     for (let j = -26; j < 23; j++) {
       if ((s > 0 && (j < 0 || j >= 23)) || (s < 0 && ((j >= -11 && j < -3) || j >= 19))) continue
@@ -346,7 +348,7 @@ export async function street(scene, block) {
   panel(ax + 1.365, 2.395, az, 1.58, 0.356, parking, pi / 2)
   box(ax - 0.364, 2.327, az, 0.158, 0.042, 2.21, glow)
   // Viaduct piers leave clear pedestrian passages to the waterfront.
-  for (let x = -112; x <= 112; x += 14) {
+  for (let x = -182; x <= 182; x += 14) {
     box(x, 3.25, -35, 14, 0.79, 4, dark)
     for (const a of [-1, 1]) {
       box(x, 3.709, -35 + a * 0.534, 14, 0.12, 0.07, steel)
@@ -412,7 +414,7 @@ export async function street(scene, block) {
       box(x - s * 0.94, 5.124, z, 0.52, 0.04, 0.25, glow)
     }
   }
-  const orb = new T.SphereGeometry(1, 9, 6)
+
   // Set the service lines down onto terminal poles
   for (const x of [-3.77, 3.04]) {
     post(x, 5.35, -33, 0.154, 10.7, tile)
@@ -436,8 +438,7 @@ export async function street(scene, block) {
   const alloy = mat(0xa9a9a4, { metalness: 0.38, roughness: 0.29 })
   const cab = mat(0x19232c, { roughness: 0.58, metalness: 0.23 })
   const windowLight = mat(0xd5c6a4, { emissive: 0xffdda3, emissiveIntensity: 1.09 })
-  const skin = mat(0xa4785e),
-    chromeRail = mat(0xbfbab1, { metalness: 0.56 })
+  const chromeRail = mat(0xbfbab1, { metalness: 0.56 })
   const tinted = mat(0x8dacab, {
     transparent: true,
     opacity: 0.29,
@@ -506,20 +507,6 @@ export async function street(scene, block) {
           const px = x + u + (j - 1) * w * 0.308
           body(px, 6.027, s * 0.795, 0.024, 0.263, 0.023, cream)
           add(strap, cream, px, 5.85, -35 + s * 0.795, 0, train)
-          if (random() < 0.52 || (w < 1.2 && j !== 1)) continue
-          const coat = random() < 0.46 ? cab : random() < 0.6 ? dark : wood
-          const py = 5.443 + random() * 0.092
-          const oval = (dx, y, d, rx, ry, rz, mat) =>
-            add(orb, mat, px + dx, y, -35 + s * d, 0, train).scale.set(rx, ry, rz)
-          oval(0, 5.014, 1.075, 0.207, 0.342, 0.156, coat)
-          oval(0, 5.284, 1.066, 0.196, 0.088, 0.135, coat)
-          oval(0.009, py - 0.075, 1.025, 0.103, 0.146, 0.098, skin)
-          oval(0, py - 0.031, 1.079, 0.122, 0.136, 0.106, ink)
-          for (const a of [-1, 1]) {
-            oval(a * 0.167, 5.133, 0.969, 0.057, 0.208, 0.074, coat)
-            oval(a * 0.094, 4.791, 0.857, 0.088, 0.082, 0.245, cab)
-            oval(a * 0.096, 4.502, 0.662, 0.073, 0.277, 0.085, cab)
-          }
         }
         wall(u, 5.859, w, 0.042, steel, 0.024)
         wall(u, 5.56, 0.039, 1.126, steel, 0.024)
@@ -542,7 +529,7 @@ export async function street(scene, block) {
   }
   batch(train)
   train.position.x = -200
-  return { train, city, animations }
+  return { train, city, animations, tools }
 }
 const matYellow = new T.MeshStandardMaterial({ color: 0xfdaf32 })
 const litWindow = new T.MeshStandardMaterial({ color: 0xd9cbb5, emissive: 0xffcd88, emissiveIntensity: 0.84 })

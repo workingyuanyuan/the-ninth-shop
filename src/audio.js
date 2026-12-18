@@ -15,6 +15,11 @@ const CLIPS = [
   'wood',
   'motor',
   'bird',
+  'chime',
+  'cloche',
+  'latch',
+  'gears',
+  'furin',
 ]
 const DOOR_X = 4.1
 const DOOR_Z = 4
@@ -22,9 +27,11 @@ const RAIL_PERIOD = 72
 const RAIL_START = 10
 const RAIL_LENGTH = 15
 export function trainCenter(seconds) {
-  return ((seconds % RAIL_PERIOD) - RAIL_START - RAIL_LENGTH / 2) * 16.8
+  return ((seconds % RAIL_PERIOD) - RAIL_START - RAIL_LENGTH / 2) * 29.5
 }
 const AMBIENT_LAYERS = {
+  gears: [{ position: [121, 3, -0.6], volume: 0.23, radius: 19, fade: 0.55 }],
+  furin: [{ position: [-85, 2, -5], volume: 0.205, radius: 18, fade: 0.47 }],
   city: [{ volume: 0.115, fade: 1.4 }],
   drip: [
     { position: [-3.25, 0.3, -1.5], volume: 0.19, radius: 2.4, fade: 0.9, phase: 0.13 },
@@ -229,7 +236,7 @@ export class Soundscape {
     smooth(ears.forwardX, -Math.sin(yaw), now, 0.025)
     smooth(ears.forwardZ, -Math.cos(yaw), now, 0.025)
 
-    smooth(this.outdoor.frequency, 16000 * Math.pow(0.061, this.inside), now)
+    smooth(this.outdoor.frequency, (this.collected ? 2050 : 16000) * Math.pow(0.061, this.inside), now)
     smooth(this.room.gain, 0.2 + 0.8 * this.inside, now)
     for (const [name, layers] of this.loops) {
       for (const { position, volume, radius, gain, machine } of layers) {

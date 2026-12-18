@@ -1,13 +1,20 @@
 import { roomAt, flooring } from './layout'
 import { MathUtils, Vector2 } from 'three'
 const $ = (s) => document.querySelector(s)
+const eyeHeight = 1.56
+const walkSpeed = 1.52
+const runSpeed = 5.5
+const jumpSpeed = 3.5
+const gravity = 12
+
 export function walk(camera, blocks, sound, ground, puddle) {
-  const p = { x: 0.82, z: 12.48, yaw: 0.086, pitch: -0.047, tick }
+  const p = { x: 0.82, y: 0, z: 12.48, yaw: 0.086, pitch: -0.047, tick }
   const keys = new Set(),
     joy = new Vector2(),
     velocity = new Vector2()
   const tip = $('#tip'),
     pad = $('#pad'),
+    jump = $('#jump'),
     menu = $('details')
   let lookId,
     moveId,
@@ -15,10 +22,14 @@ export function walk(camera, blocks, sound, ground, puddle) {
     ly,
     sx,
     sy,
+    touchRun = false,
+    jumpBuffer = 0,
+    verticalSpeed = 0,
+    landingDip = 0,
     moving = 0,
     stride = 0,
     active = false
-  if (matchMedia('(pointer:coarse)').matches) tip.textContent = '左側移動　·　右側環視'
+  if (matchMedia('(pointer: coarse)').matches) tip.textContent = '左側移動，拉遠奔跑　·　右側環視'
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('#motion').value = 0
   $('#sound').onchange = (e) => sound.mute(!e.target.checked)
   $('#fov').oninput = () => {
@@ -37,8 +48,23 @@ export function walk(camera, blocks, sound, ground, puddle) {
     p.yaw -= dx * s
     p.pitch = MathUtils.clamp(p.pitch - dy * s, -1.39, 1.39)
   }
+  function queueJump() {
+    start()
+    jumpBuffer = 0.11
+  }
+  jump.addEventListener('pointerdown', (e) => {
+    if (e.button === 0) queueJump()
+  })
+  jump.addEventListener('click', (e) => {
+    if (e.detail === 0) queueJump()
+  })
   addEventListener('keydown', (e) => {
-    if (e.target.closest?.('details') && menu.open) return
+    if (e.target.closest?.('details') && (menu.open || e.code === 'Space')) return
+    if (e.code === 'Space') {
+      e.preventDefault()
+      if (!e.repeat) queueJump()
+      return
+    }
     if (e.code === 'KeyM' && !e.repeat) {
       $('#sound').click()
       return
@@ -49,8 +75,9 @@ export function walk(camera, blocks, sound, ground, puddle) {
   addEventListener('keyup', (e) => keys.delete(e.code))
   addEventListener('blur', () => {
     keys.clear()
-    joy.set(0, 0)
-    lookId = moveId = null
+    jumpBuffer = 0
+    stopTouchMove()
+    lookId = null
     sound.suspend()
   })
   addEventListener('focus', () => {
@@ -58,7 +85,10 @@ export function walk(camera, blocks, sound, ground, puddle) {
   })
   document.onpointerlockchange = () => {
     document.body.classList.toggle('play', !!document.pointerLockElement)
-    if (!document.pointerLockElement) keys.clear()
+    if (!document.pointerLockElement) {
+      keys.clear()
+      jumpBuffer = 0
+    }
   }
   addEventListener('mousemove', (e) => {
     if (document.pointerLockElement) rotate(e.movementX, e.movementY)
@@ -69,12 +99,14 @@ export function walk(camera, blocks, sound, ground, puddle) {
     menu.open = false
     if (e.pointerType === 'mouse') e.target.requestPointerLock?.()?.catch(() => {})
     if (e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45) {
+      if (moveId != null) return
       moveId = e.pointerId
       sx = e.clientX
       sy = e.clientY
       pad.style.left = sx - 50 + 'px'
       pad.style.top = sy - 50 + 'px'
     } else {
+      if (lookId != null) return
       lookId = e.pointerId
       lx = e.clientX
       ly = e.clientY
@@ -82,10 +114,9 @@ export function walk(camera, blocks, sound, ground, puddle) {
   })
   addEventListener('pointermove', (e) => {
     if (moveId === e.pointerId) {
-      joy
-        .set(e.clientX - sx, e.clientY - sy)
-        .multiplyScalar(0.021)
-        .clampLength(0, 1)
+      joy.set(e.clientX - sx, e.clientY - sy)
+      touchRun = joy.length() >= (touchRun ? 60 : 70)
+      joy.multiplyScalar(0.021).clampLength(0, 1)
       pad.firstElementChild.style.transform = 'translate(' + joy.x * 32 + 'px,' + joy.y * 32 + 'px)'
     } else if (lookId === e.pointerId && !document.pointerLockElement) {
       rotate(e.clientX - lx, e.clientY - ly, 0.004)
@@ -95,13 +126,15 @@ export function walk(camera, blocks, sound, ground, puddle) {
   })
   for (const name of ['pointerup', 'pointercancel'])
     addEventListener(name, (e) => {
-      if (moveId === e.pointerId) {
-        moveId = null
-        joy.set(0, 0)
-        pad.firstElementChild.style.transform = ''
-      }
+      if (moveId === e.pointerId) stopTouchMove()
       if (lookId === e.pointerId) lookId = null
     })
+  function stopTouchMove() {
+    moveId = null
+    touchRun = false
+    joy.set(0, 0)
+    pad.firstElementChild.style.transform = ''
+  }
   function move(axis, d) {
     const j = axis === 'x' ? 0 : 2,
       u = p[axis],
@@ -116,7 +149,10 @@ export function walk(camera, blocks, sound, ground, puddle) {
     return end - u
   }
   menu.ontoggle = () => {
-    if (menu.open) keys.clear()
+    if (menu.open) {
+      keys.clear()
+      jumpBuffer = 0
+    }
   }
   const k = (s) => Number(keys.has(s))
   function tick(dt, t) {
@@ -127,26 +163,53 @@ export function walk(camera, blocks, sound, ground, puddle) {
     )
     dir
       .clampLength(0, 1)
-      .multiplyScalar(k('ShiftLeft') ? 2.75 : 1.52)
+      .multiplyScalar(k('ShiftLeft') || k('ShiftRight') || touchRun ? runSpeed : walkSpeed)
       .rotateAround({ x: 0, y: 0 }, -p.yaw)
-    velocity.lerp(dir, 1 - Math.exp(-dt * 11))
+    if (p.locked) {
+      dir.set(0, 0)
+      velocity.set(0, 0)
+      jumpBuffer = 0
+    }
+    if (p.y === 0 && jumpBuffer > 0) {
+      verticalSpeed = jumpSpeed
+      jumpBuffer = 0
+    }
+    jumpBuffer = Math.max(0, jumpBuffer - dt)
+    const inAir = p.y > 0 || verticalSpeed > 0
+    velocity.lerp(dir, 1 - Math.exp(-dt * (inAir ? 3 : 11)))
     const length = Math.hypot(move('x', velocity.x * dt), move('z', velocity.y * dt))
+    const speed = length / Math.max(dt, 0.001)
+    landingDip = MathUtils.damp(landingDip, 0, 14, dt)
+    let landed = false
+    if (inAir) {
+      p.y = Math.max(0, p.y + verticalSpeed * dt - 0.5 * gravity * dt * dt)
+      verticalSpeed -= gravity * dt
+      landed = p.y === 0 && verticalSpeed < 0
+      if (landed) {
+        verticalSpeed = 0
+        landingDip = 0.036
+      }
+    }
     const old = stride
-    stride += (length / 0.765) * Math.PI
+    if (!inAir) {
+      const stepLength = MathUtils.lerp(0.765, 1.72, MathUtils.smoothstep(speed, walkSpeed, runSpeed))
+      stride += (length / stepLength) * Math.PI
+    }
     const room = roomAt(p.x, p.z)
     const inside = room ? MathUtils.smoothstep(Math.abs(p.x) - Math.abs(room[1]), -0.35, 1.35) : 0
-    if (Math.floor(stride / Math.PI) > Math.floor(old / Math.PI)) {
+    if (landed || Math.floor(stride / Math.PI) > Math.floor(old / Math.PI)) {
       const type = room && inside > 0.3 ? flooring(room[0]) : puddle(p.x, p.z) ? 'splash' : 'wet'
       if (type === 'splash') ground.splash(p.x, p.z)
       sound.step(type)
+      if (landed) stride = Math.ceil(stride / Math.PI) * Math.PI
     }
-    moving = MathUtils.damp(moving, Math.min(1, length / Math.max(dt, 0.001) / 1.4), 9, dt)
+    moving = MathUtils.damp(moving, inAir ? 0 : Math.min(1, speed / 1.4), 9, dt)
     const amount = $('#motion').value * 0.015,
       sw = Math.sin(stride) * moving * amount
     const bob = (Math.sin(2 * stride - 0.65) * 0.034 + Math.cos(stride) * 0.006) * moving * amount
     camera.position.set(
       p.x + 0.038 * sw * Math.cos(p.yaw),
-      1.56 + bob + 0.007 * amount * Math.sin(2.3 * t),
+      eyeHeight + p.y + bob + amount * (0.007 * Math.sin(2.3 * t) - landingDip),
       p.z - 0.038 * sw * Math.sin(p.yaw),
     )
     camera.rotation.set(
@@ -155,7 +218,7 @@ export function walk(camera, blocks, sound, ground, puddle) {
       -sw * 0.016,
       'YXZ',
     )
-    sound.update(dt, p.x, 1.56, p.z, p.yaw, inside)
+    sound.update(dt, p.x, eyeHeight + p.y, p.z, p.yaw, inside)
     return inside
   }
   return p

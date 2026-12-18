@@ -16,7 +16,7 @@ try {
   await p.goto(process.argv[2] || 'http://localhost:5173/')
   await p.waitForFunction(() => window.studio, null, { timeout: 60000 })
   await p.mouse.click(320, 200)
-  await p.waitForFunction(() => studio.sound.buffers.size === 14 && studio.sound.bus != null, null, {
+  await p.waitForFunction(() => studio.sound.buffers.size === 19 && studio.sound.bus != null, null, {
     timeout: 40000,
   })
   // Run fixed simulation steps through actual key handlers to cover the entire
@@ -53,7 +53,9 @@ try {
     walk(-7.2, -9.33, 'bookshop vending machine')
     walk(-7.2, -7)
     walk(0, -7)
-    walk(0, -4)
+    walk(0, -6.86)
+    walk(12, -6.86)
+    walk(12, -4)
     walk(17.65, -4)
     walk(17.65, -8, 'shrine')
     walk(17.65, -4)

@@ -117,6 +117,27 @@ export function records(scene, block, animations = []) {
           ;[...'限定盤夏の名曲'].forEach((t, j) => g.fillText(t, 215, 34 + j * 24))
           for (let j = 0; j < 8; j++) g.fillRect(211, 219 + j * 3, 24, 1)
         }
+        if (i === 8) {
+          // Hand-printed sleeve: a shutter and its impossible reflection.
+          g.fillStyle = '#111521'
+          g.fillRect(0, 0, 256, 256)
+          g.fillStyle = '#71695e'
+          for (let k = 0; k < 16; k++) g.fillRect(19, 24 + 6 * k, 218, 5)
+          g.fillStyle = '#6b2917'
+          g.fillRect(19, 134, 218, 101)
+          g.fillStyle = '#ffc265'
+          for (const x of [57, 199]) {
+            g.beginPath()
+            g.ellipse(x, 172, 23, 30, 0, 0, Math.PI * 2)
+            g.fill()
+          }
+          g.fillRect(99, 134, 58, 73)
+          for (let j = -4; j <= 4; j++) g.fillRect(125 + j * 12, 218, 6, 6)
+          g.fillStyle = '#191318'
+          for (let j = -2; j <= 2; j++) g.fillRect(126 + j * 11, 134, 4, 73)
+          for (let j = 0; j < 9; j++) g.fillRect(19, 142 + j * 9, 218, 2)
+          return
+        }
         g.fillStyle = '#f9ecc9'
         g.fillRect(6, 184, 53, 25)
         g.font = 'bold 13px monospace'

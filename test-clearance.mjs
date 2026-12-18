@@ -80,7 +80,7 @@ try {
     const busFrame = new Box3()
     const taxiFrame = new Box3()
     let minBusTaxiGap = Infinity
-    for (let frame = 0; frame <= 4800; frame++) {
+    for (let frame = 0; frame <= 8400; frame++) {
       const time = frame * 0.025
       update(time)
       for (const [i, mover] of movers.entries()) {

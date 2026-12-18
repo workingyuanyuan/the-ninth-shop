@@ -5,6 +5,8 @@
   "scripts": {
     "test": "node test.mjs",
     "test:clearance": "node test-clearance.mjs",
+    "test:ninth": "node test-ninth.mjs",
+    "test:area": "node test-area.mjs",
     "test:walk": "node test-walk.mjs",
     "dev": "vite",
     "build": "vite build && node portable.mjs",

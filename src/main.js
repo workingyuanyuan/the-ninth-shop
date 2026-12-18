@@ -1,3 +1,6 @@
+import { east } from './east'
+import { west } from './west'
+import { ninth } from './ninth'
 import { salonMirrors } from './mirrors'
 import { transit } from './transit'
 import * as T from 'three'
@@ -24,13 +27,19 @@ async function run() {
     sound = new Soundscape()
   const blocks = [],
     block = (x, z, w, d) => blocks.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2])
-  const { train, city, animations } = await street(scene, block)
+  const { train, city, animations, tools } = await street(scene, block)
+  east(tools)
+  west(tools)
   const mirrors = salonMirrors(scene, low)
   batch(scene)
+  const story = ninth(scene, block, sound)
+  blocks.push(story.gate)
   const probes = await bake(scene)
   const traffic = transit()
   scene.add(train, city.ferry, traffic.root, ...mirrors)
-  const key = await light(scene, probes, low)
+  const jar = { value: false }
+  const key = await light(scene, probes, low, jar)
+  scene.add(key.target)
   const reflected = new T.WebGLRenderTarget(1, 1, {
     type: T.HalfFloatType,
     generateMipmaps: true,
@@ -87,7 +96,17 @@ async function run() {
     for (const animate of animations) animate(time)
     city.update(time)
     traffic.update(time)
+    player.locked = story.phase === 'sealed' || story.phase === 'closing'
     const inside = player.tick(dt, time)
+    story.update(dt, time, player, camera, blocks)
+    jar.value = story.phase === 'collected'
+    ground.runoff.value = story.runoff || 0
+    const dx = player.x - key.target.position.x
+    if (Math.abs(dx) > 12) {
+      key.position.x += dx
+      key.target.position.x += dx
+      renderer.shadowMap.needsUpdate = true
+    }
     sound.followBus(traffic.bus.position)
     adapt = T.MathUtils.damp(adapt, 1 + inside * 0.94, 1.8, dt)
     const trainTime = (sound.elapsed % 72) - 10
@@ -96,15 +115,22 @@ async function run() {
     if (train.visible || trainWasVisible) renderer.shadowMap.needsUpdate = true
     trainWasVisible = train.visible
     camera.updateMatrixWorld()
-    camera.layers.disable(2)
-    ground.reflect(renderer, camera, time)
-    if (Math.abs(player.z - 15.5) < 4.3 && player.x < -3.4 && player.x > -12.3) camera.layers.enable(2)
-    renderer.setRenderTarget(target)
-    renderer.render(scene, camera)
-    finish(camera, adapt, !!hdr)
+    if (story.cut) {
+      renderer.setRenderTarget(target)
+      renderer.render(story.finale.scene, camera)
+    } else {
+      camera.layers.disable(2)
+      camera.layers.disable(3)
+      ground.reflect(renderer, camera, time)
+      camera.layers.enable(3)
+      if (Math.abs(player.z - 15.5) < 4.3 && player.x < -3.4 && player.x > -12.3) camera.layers.enable(2)
+      renderer.setRenderTarget(target)
+      renderer.render(scene, camera)
+    }
+    finish(camera, adapt * story.fade, !!hdr, story.cut)
     if (hdr && !hdr.present(screen)) {
       fallback()
-      finish(camera, adapt, false)
+      finish(camera, adapt * story.fade, false, story.cut)
     }
     requestAnimationFrame(draw)
   }
@@ -122,6 +148,7 @@ async function run() {
       train,
       city,
       mirrors,
+      story,
     }
   draw(last)
   $('#load').remove()

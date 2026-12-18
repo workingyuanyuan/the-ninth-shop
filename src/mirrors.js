@@ -34,6 +34,7 @@ export function salonMirrors(scene, low) {
       'base.rgb * vec3(.83,.89,.87) + vec3(.011,.017,.018)',
     )
     mirror.layers.set(2)
+    mirror.camera.layers.enable(4)
     return mirror
   })
 }

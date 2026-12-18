@@ -58,5 +58,35 @@
     "prompt": "Close clear field recording of a person stomping through shallow puddles, several repeated distinct little splashes and sloshes of water under feet, satisfying wet gritty footsteps. No ambience.",
     "seconds": 6,
     "seed": 3382
+  },
+  {
+    "prompt": "Small antique brass shop door bell swinging and chiming twice, very clear ringing decays in a quiet wood lined shop",
+    "id": "chime",
+    "seconds": 3,
+    "seed": 3584
+  },
+  {
+    "prompt": "A massive hollow glass cloche slowly slides on metal rails with a resonating deep glassy rumble and a muffled clunk at the end, close recording",
+    "id": "cloche",
+    "seconds": 4,
+    "seed": 3585
+  },
+  {
+    "prompt": "A heavy brass mechanical latch snaps shut with a metallic spring click at the start, echoes in a huge quiet room",
+    "id": "latch",
+    "seconds": 2,
+    "seed": 3586
+  },
+  {
+    "prompt": "Distant slow metal ferris wheel gears creaking and turning in the evening breeze, exterior, no voices",
+    "id": "gears",
+    "seconds": 10,
+    "seed": 3587
+  },
+  {
+    "prompt": "Many tiny glass wind chimes tinkling intermittently in an empty quiet Japanese street, soft breeze, no voices",
+    "id": "furin",
+    "seconds": 9,
+    "seed": 3588
   }
 ]

@@ -43,7 +43,7 @@ export function trees(scene, line, random, block, box, post) {
   const geo = new T.PlaneGeometry(),
     spray = new T.Object3D()
   const locs = [
-    [8.9, -8, 1.15, true],
+    [8.9, -9.35, 1.15, true],
     [8.5, -14, 1.1, true],
     [9, -19, 1.29, true],
     [8.95, -25, 1.12, true],

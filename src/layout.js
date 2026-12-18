@@ -10,6 +10,7 @@ export const lots = [
   ['ramen', 5, 19.25, '中華そば', 2, 2],
 ]
 export function roomAt(x, z) {
+  if (x > 3.86 && x < 11.05 && Math.abs(z + 3.65) < 2.76) return ['ninth', 4, -3.65]
   return lots.find(
     ([id, front, mid]) =>
       Math.abs(z - mid) < (id === 'cafe' ? 4 : 3.75) &&

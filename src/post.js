@@ -20,6 +20,7 @@ export function post(renderer, target, key) {
     source: { value: new T.Vector3() },
     exposure: { value: 1 },
     hdr: { value: false },
+    archive: { value: false },
   }
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2))
   quad.frustumCulled = false
@@ -29,7 +30,7 @@ export function post(renderer, target, key) {
       fragmentShader:
         `
       varying vec2 v;uniform sampler2D frame,depth,blur,air;uniform vec2 pixel;uniform vec3 source;
-      uniform float exposure;uniform bool hdr;
+      uniform float exposure;uniform bool hdr,archive;
       float z(vec2 p){return .055/(1.-texture2D(depth,p).r*(1.-.055/220.));}
     ` + fragmentShader,
       uniforms,
@@ -105,6 +106,7 @@ export function post(renderer, target, key) {
       }
       vec3 f=(sum+vec3(0.,.001,0.))/(weight+.001);
       color*=mix(f.y,1.,smoothstep(.28,1.5,max(color.r,color.g)));
+      if(archive) f=vec3(0.,1.,0.);
       vec3 b=vec3(0.);
       for(int i=1;i<=5;i++)b+=textureLod(blur,uv,float(i)).rgb;
       color+=b*.046+f.r*vec3(1.,.46,.14)+f.b*vec3(1.34,.82,.4);
@@ -119,7 +121,8 @@ export function post(renderer, target, key) {
     renderer.setRenderTarget(destination)
     renderer.render(quad, camera)
   }
-  return function (camera, exposure, hdr) {
+  return function (camera, exposure, hdr, archive) {
+    uniforms.archive.value = archive
     const { width: w, height: h } = target
     bloom.setSize(Math.ceil(w / 4), Math.ceil(h / 4))
     air.setSize(Math.ceil(w / 2), Math.ceil(h / 2))

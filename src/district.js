@@ -63,16 +63,16 @@ export function district({
     tower(x, -117 - random() * 21, 9 + random() * 6, h, 14, i)
     if (i < 19) tower(-91 + i * 10, 58 + random() * 16, 10, 9 + random() * 28, 12, i + 4)
   }
-  for (let i = 0; i < 14; i++) {
-    const x = i * 17 - 112
+  for (let i = 0; i < 24; i++) {
+    const x = i * 17 - 197
     tower(x, -101, 14, 3.8 + random() * 6, 9, i + 1)
   }
-  for (let j = 0; j < 11; j++) {
+  for (let j = -10; j < 21; j++) {
     const x = j * 10 - 50
     if (j === 3 || j === 6 || j === 9) continue
     const height = 6 + random() * 14
-    tower(x, 49, 9.94, height, 9, j + 2)
-    box(x, 3.31, 43.72, 9.92, 0.34, 2.13, concrete[j % 5])
+    tower(x, 49, 9.94, height, 9, j + 14)
+    box(x, 3.31, 43.72, 9.92, 0.34, 2.13, concrete[(j + 10) % 5])
     box(x, 1.46, 44.25, 9.83, 2.92, 0.18, ink)
     for (let i = -2; i <= 2; i++) {
       box(x + i * 1.81, 1.42, 44.12, 1.69, 2.54, 0.16, coolGlass)
@@ -89,7 +89,10 @@ export function district({
       const x = s * (32 + random() * 6),
         h = (a % 3 === 0 ? 10.6 : 6.5) + random() * 0.8
       const shade = [white, tile, wood, dark, granite][a % 5]
-      if (j === 4 || j === 8 || crossesTransit(z, w * 0.64)) continue
+      if (j === 4 || j === 8 || z > 30 || crossesTransit(z, w * 0.64)) continue
+      block(x + s * 4, z, 8, w)
+      block(x - s * 0.53, z, 1.22, 2.24)
+      block(x - s * 2.9, z + w * 0.29, 0.29, 0.37 * w)
       box(x + s * 4, h * 0.5, z, 8, h, w, shade)
       const floors = h > 10 ? 3 : 2
       for (let k = 0; k < floors; k++) {
@@ -145,7 +148,7 @@ export function district({
     }
     for (let j = 0; j < 13; j++) {
       const z = -35 + j * 7.7,
-        x = s * (62 + random() * 16),
+        x = s * (154 + random() * 16),
         h = 10 + random() * 30
       if (j === 4 || crossesTransit(z, 3.85)) continue
       box(x, h / 2, z, 13, h, 7.7, concrete[j % 4])
@@ -193,6 +196,13 @@ export function district({
     }
   }
   box(-43, 3.35, -75, 67, 0.46, 6, dark)
+  for (const [x, w] of [
+    [-148, 143.5],
+    [165, 113],
+  ]) {
+    box(x, 3.35, -75, w, 0.55, 6, steel)
+    for (let j = 6; j < w; j += 22) box(x - w / 2 + j, 1.38, -75, 1.98, 3.21, 5.94, granite)
+  }
   for (const x of [-74, -44, -12]) box(x, 1.2, -75, 2.19, 3.43, 6.6, granite)
   for (let i = 0; i < 24; i++) {
     const x = -9 + 5 * i
@@ -204,8 +214,8 @@ export function district({
     }
   }
   // Riverside boardwalk, stair rail, pilings, marker lights and mooring rings.
-  for (let j = 0; j < 68; j++) {
-    const x = j - 33.5
+  for (let j = 0; j < 280; j++) {
+    const x = j - 139.5
     box(x, 0.001, -43.29, 0.99, 0.064, 5.39, j % 7 ? tile : dark)
     box(x, 0.047, -45.83, 0.995, 0.136, 0.39, dark)
     if (j % 2 === 0) {
@@ -220,11 +230,11 @@ export function district({
       post(x, 1.43, -45.73, 0.123, 0.088, ink)
     }
   }
-  for (const y of [0.31, 0.56, 0.81, 1.11]) box(0, y, -45.73, 68, 0.041, 0.05, teal)
-  block(0, -45.73, 65, 0.2)
+  for (const y of [0.31, 0.56, 0.81, 1.11]) box(0, y, -45.73, 280, 0.041, 0.05, teal)
+  block(0, -45.73, 280, 0.2)
   // Permanent edge rails leave views into neighboring avenues.
   for (const s of [-1, 1]) {
-    const x = 25 * s
+    const x = 138 * s
     for (let z = -45; z < 34; z += 2) {
       post(x, 0.49, z, 0.055, 0.98, steel)
       if (z % 8 === -1 || z % 8 === 7) post(x, 0.93, z, 0.068, 0.084, rust)
@@ -232,16 +242,16 @@ export function district({
     for (const y of [0.3, 0.91]) box(x, y, -6, 0.078, 0.091, 80, steel)
     block(x, -6, 0.23, 80)
   }
-  for (let x = -31; x < 32; x += 2) {
+  for (let x = -139; x < 140; x += 2) {
     if (x === -7) continue
     post(x, 0.46, 34.25, 0.06, 0.96, cream)
     post(x, 0.936, 34.25, 0.062, 0.048, rust)
   }
   for (const y of [0.46, 0.84]) {
-    box(-20.5, y, 34.25, 23, 0.115, 0.083, cream)
-    box(13.5, y, 34.25, 37, 0.115, 0.083, cream)
+    box(-74.5, y, 34.25, 131, 0.115, 0.083, cream)
+    box(67.5, y, 34.25, 145, 0.115, 0.083, cream)
   }
-  block(0, 34.25, 64, 0.16)
+  block(0, 34.25, 280, 0.16)
   // The water and shelter have opposite sight lines. Construct in the
   // local seat frame so the back, supports and collider rotate together.
   const iroko = mat(0x9c633b, { map: tile.map, roughness: 0.42 })
@@ -270,13 +280,13 @@ export function district({
   }
   bench(-17, -41.48)
   bench(16.8, -41.48)
-  bench(8.94, -9.72)
+  bench(8.94, -10.82)
   bench(11.21, -19.04, -pi / 2)
   bench(-18, 15.95)
   // Paved apron abutting the neighborhood planting bed.
   for (let i = -4; i <= 4; i++) box(-18 + i * 0.571, 0.006, 15.06, 0.564, 0.054, 2.58, tile)
   for (const [x, z, w, d] of [
-    [9, -8.3, 3.1, 1.8],
+    [9, -9.35, 3.1, 1.8],
     [8.52, -14, 3.37, 2.81],
     [9, -19.1, 3.25, 2.3],
     [9, -25, 2.9, 2.9],
@@ -459,7 +469,7 @@ export function district({
   bench(-8, 31.3, pi)
   const ochre = mat(0xcf9032)
   // Kerbs and tactile safety stripes run along the actual bus lane.
-  for (let j = -36; j <= 36; j++) {
+  for (let j = -92; j <= 92; j++) {
     const x = j * 1.8
     box(x, 0.004, 32.44, 1.79, 0.072, 3.79, tile)
     box(x, 0.039, 34.47, 1.79, 0.092, 0.266, granite)
@@ -471,14 +481,14 @@ export function district({
       for (let f = 0; f < 4; f++) box(x, 0.061, 33.711 + f * 0.064, 1.78, 0.017, 0.025, ochre)
     }
   }
-  for (const z of [34.94, 42.18]) box(0, 0.008, z, 132, 0.014, 0.105, cream)
+  for (const z of [34.94, 42.18]) box(0, 0.008, z, 334, 0.014, 0.105, cream)
   // Box girders at the ends of the avenues hide distant route wraps.
   for (const s of [-1, 1]) {
-    for (const z of [33.78, 43.61]) box(s * 61, 2.85, z, 20, 5.7, 0.73, dark)
-    box(s * 61, 5.82, 38.73, 20, 0.94, 10.9, granite)
-    for (let j = 0; j < 5; j++) box(s * (52 + j * 4), 5.32, 38.73, 0.32, 0.082, 6.9, glow)
-    for (const z of [-37.62, -32.38]) box(s * 65, 5.38, z, 34, 5.56, 0.53, dark)
-    box(s * 65, 8.68, -35, 34, 0.63, 5.86, tile)
+    for (const z of [33.78, 43.61]) box(s * 159, 2.85, z, 20, 5.7, 0.73, dark)
+    box(s * 159, 5.82, 38.73, 20, 0.94, 10.9, granite)
+    for (let j = 0; j < 5; j++) box(s * (150 + j * 4), 5.32, 38.73, 0.32, 0.082, 6.9, glow)
+    for (const z of [-37.62, -32.38]) box(s * 168, 5.38, z, 34, 5.56, 0.53, dark)
+    box(s * 168, 8.68, -35, 34, 0.63, 5.86, tile)
   }
   // The crossings terminate at the boarding pavement.
   for (const s of [-1, 1]) {
@@ -579,7 +589,7 @@ export function district({
   return {
     ferry,
     update(time) {
-      ferry.position.set(((time * 2.25 + 71) % 206) - 103, -0.09 + 0.04 * Math.sin(time * 1.2), -59.5)
+      ferry.position.set(((time * 2.25 + 189) % 442) - 221, -0.09 + 0.04 * Math.sin(time * 1.2), -59.5)
       ferry.rotation.z = 0.008 * Math.sin(time)
     },
   }
