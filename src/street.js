@@ -551,14 +551,7 @@ export function batch(scene) {
   const groups = new Map(),
     remove = []
   scene.traverse((o) => {
-    if (
-      o.userData.moving ||
-      !o.isMesh ||
-      Array.isArray(o.material) ||
-      o.material.transparent ||
-      o.isInstancedMesh
-    )
-      return
+    if (o.userData.moving || !o.isMesh || o.material.transparent || o.isInstancedMesh) return
     const key = o.material.uuid + o.castShadow + o.receiveShadow
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key).push(o)
@@ -569,8 +562,6 @@ export function batch(scene) {
       const g = o.geometry.clone()
       if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i))
       g.applyMatrix4(o.matrixWorld)
-      if (!g.attributes.uv)
-        g.setAttribute('uv', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2))
       return g
     })
     const g = mergeGeometries(parts)
