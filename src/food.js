@@ -796,7 +796,6 @@ export function izakaya(scene, block) {
     paint,
     text,
     box,
-    face,
     mesh,
     cyl,
     solid,
