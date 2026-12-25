@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { canvasTexture } from './canvas'
 
 const materials = new Map()
 const cube = new T.BoxGeometry()
@@ -15,9 +16,8 @@ function random(seed) {
   return () => (n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296
 }
 
-function group(scene, x, y, z, yaw, name) {
+function group(scene, x, y, z, yaw) {
   const g = new T.Group()
-  g.name = name
   g.position.set(x, y, z)
   g.rotation.y = yaw ?? 0
   scene.add(g)
@@ -68,13 +68,7 @@ function rod(g, c, r, a, b) {
 
 function artwork(key, w, h, draw, glow = 0) {
   if (!materials.has(key)) {
-    const canvas = document.createElement('canvas')
-    canvas.width = w
-    canvas.height = h
-    draw(canvas.getContext('2d'))
-    const map = new T.CanvasTexture(canvas)
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = 4
+    const map = canvasTexture(w, h, draw, 4)
     materials.set(
       key,
       new T.MeshStandardMaterial({
@@ -190,22 +184,19 @@ function drinks(g, red) {
     },
     0.73,
   )
-  const wraps = cansGeometry()
-  function cansGeometry() {
-    // Place the label seam against the back wall.
-    const can = new T.CylinderGeometry(0.035, 0.035, 1, 16, 1, true, Math.PI)
-    return Array.from({ length: 12 }, (_, i) => {
-      const tile = (i < 8 ? can : plane).clone()
-      const uv = tile.attributes.uv
-      for (let j = 0; j < uv.count; j++) {
-        const u = uv.getX(j),
-          v = uv.getY(j)
-        if (i < 8) uv.setXY(j, (i * 256 + 2 + 252 * u) / 2048, (51 + 154 * v) / 208)
-        else uv.setXY(j, ((i - 8) * 192 + 3 + 186 * u) / 2048, (3 + 42 * v) / 208)
-      }
-      return tile
-    })
-  }
+  // Place the label seam against the back wall.
+  const can = new T.CylinderGeometry(0.035, 0.035, 1, 16, 1, true, Math.PI)
+  const wraps = Array.from({ length: 12 }, (_, i) => {
+    const tile = (i < 8 ? can : plane).clone()
+    const uv = tile.attributes.uv
+    for (let j = 0; j < uv.count; j++) {
+      const u = uv.getX(j),
+        v = uv.getY(j)
+      if (i < 8) uv.setXY(j, (i * 256 + 2 + 252 * u) / 2048, (51 + 154 * v) / 208)
+      else uv.setXY(j, ((i - 8) * 192 + 3 + 186 * u) / 2048, (3 + 42 * v) / 208)
+    }
+    return tile
+  })
   const backing = artwork(
     'can lighting',
     16,
@@ -264,7 +255,7 @@ function drinks(g, red) {
 }
 
 export function vending(scene, x, y, z, yaw, variant = 0) {
-  const g = group(scene, x, y, z, yaw, 'vending')
+  const g = group(scene, x, y, z, yaw)
   const red = Boolean(variant % 2)
   const enamel = red ? '#ad2a17' : '#dedac2',
     ink = red ? '#fff4d4' : '#126068'
@@ -323,14 +314,13 @@ export function vending(scene, x, y, z, yaw, variant = 0) {
     box(g, '#43433d', px, py + 0.009, 0.395, w - 0.033, h - 0.057, 0.012).rotation.x = -0.11
     box(g, chrome, px, py - h / 2, 0.389, w, 0.014, 0.035)
   }
-  return g
 }
 
 const tire = new T.TorusGeometry(0.316, 0.021, 7, 36)
 const rim = new T.TorusGeometry(0.293, 0.01, 5, 36)
 const mudguard = new T.TorusGeometry(0.35, 0.015, 5, 20, Math.PI * 0.92)
 export function bike(scene, x, y, z, yaw, paint = '#304d4c') {
-  const g = group(scene, x, y, z, yaw, 'bike')
+  const g = group(scene, x, y, z, yaw)
   const leather = '#512f21'
   for (const a of [-0.535, 0.535]) {
     mesh(g, tire, rubber, a, 0.337, 0)
@@ -394,11 +384,10 @@ export function bike(scene, x, y, z, yaw, paint = '#304d4c') {
     }
   }
   rod(g, steel, 0.008, [-0.49, 0.336, 0.037], [-0.615, 0.006, 0.197])
-  return g
 }
 
 export function ac(scene, x, y, z, yaw) {
-  const g = group(scene, x, y, z, yaw, 'condenser')
+  const g = group(scene, x, y, z, yaw)
   const paint = '#bcb59f'
   for (const a of [-0.264, 0.264]) box(g, steel, a, 0.03, 0, 0.096, 0.06, 0.335)
   box(g, paint, 0, 0.332, 0, 0.805, 0.544, 0.306)
@@ -440,25 +429,11 @@ export function ac(scene, x, y, z, yaw) {
   box(g, chrome, 0.284, 0.525, 0.159, 0.101, 0.009, 0.003)
   for (let i = 0; i < 8; i++) box(g, iron, 0.284, 0.144 + i * 0.018, 0.155, 0.15, 0.006, 0.004)
   for (let i = 0; i < 12; i++) box(g, iron, -0.404, 0.34, 0.111 - i * 0.02, 0.004, 0.41, 0.009)
-  return g
-}
-
-export function cone(scene, x, y, z, yaw) {
-  const g = group(scene, x, y, z, yaw, 'cone')
-  box(g, rubber, 0, 0.023, 0, 0.38, 0.046, 0.38)
-  const bands = [0.046, 0.294, 0.392, 0.489, 0.574, 0.7]
-  for (let i = 1; i < bands.length; i++) {
-    const a = bands[i - 1],
-      b = bands[i]
-    cylinder(g, i % 2 ? '#e1460f' : '#e9deca', 0, (a + b) / 2, 0, 0.16 - 0.19 * b, 0.16 - 0.19 * a, b - a, 16)
-  }
-  cylinder(g, iron, 0, 0.701, 0, 0.017, 0.017, 0.002)
-  return g
 }
 
 const leaves = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.57 })
 export function plant(scene, x, y, z, yaw, seed = 0) {
-  const g = group(scene, x, y, z, yaw, 'plant')
+  const g = group(scene, x, y, z, yaw)
   const rand = random(seed),
     scale = 0.72 + rand() * 0.57
   g.scale.setScalar(scale)
@@ -506,5 +481,4 @@ export function plant(scene, x, y, z, yaw, seed = 0) {
   geo.setIndex(indices)
   geo.computeVertexNormals()
   mesh(g, geo, leaves, 0, 0, 0)
-  return g
 }

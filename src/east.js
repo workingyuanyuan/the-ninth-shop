@@ -171,8 +171,8 @@ export function east({
   const matrix = new T.Matrix4()
   let angle = 0,
     rewind = 0
-  function rotate(t, story, dt = 0) {
-    if (story?.taken[2]) {
+  function rotate(t, story, dt) {
+    if (story.taken[2]) {
       rewind = Math.min(1, rewind + dt / 3.6)
       angle -= (1 - rewind) * dt * 0.66
       for (const m of fleet) m.count = Math.ceil(count * (1 - rewind))
@@ -191,7 +191,6 @@ export function east({
     }
     for (const m of fleet) m.instanceMatrix.needsUpdate = true
   }
-  rotate(0)
   animations.push(rotate)
   footing(cx, cz, 8, 0.54, 3.55, dark)
   for (const s of [-1, 1]) fence(cx, cz + s * 1.8, 8, false, 1.55)

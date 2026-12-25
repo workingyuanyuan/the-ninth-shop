@@ -1,5 +1,6 @@
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
+import { canvasTexture } from './canvas'
 // Local front is +Z. The listening room sits behind a pair of display windows.
 export function records(scene, block, animations = []) {
   const cube = new T.BoxGeometry(),
@@ -31,14 +32,7 @@ export function records(scene, block, animations = []) {
     block(x, z, w, d)
   }
   function print(w, h, draw, emission = 0) {
-    const c = document.createElement('canvas')
-    c.width = w
-    c.height = h
-    const g = c.getContext('2d')
-    draw(g, w, h)
-    const map = new T.CanvasTexture(c)
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = 8
+    const map = canvasTexture(w, h, draw)
     return m(0xffffff, { map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: emission })
   }
   let seed = 123

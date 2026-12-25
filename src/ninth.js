@@ -187,8 +187,7 @@ export function ninth(scene, block, sound) {
       state.open = Math.min(1, state.open + dt * 0.74)
       state.changed = true
       if (state.open === 1) {
-        const index = blocks.indexOf(gate)
-        if (index !== -1) blocks.splice(index, 1)
+        blocks.splice(blocks.indexOf(gate), 1)
         state.phase = 'workshop'
       }
     }
@@ -242,7 +241,6 @@ export function ninth(scene, block, sound) {
       if (before < 15.6 && t >= 15.6) play('latch', 0.43, undefined, 0.55)
       if (before < 8.9 && t >= 8.9) play('chime', 0.53, undefined, 0.48)
       if (t >= 18) {
-        apparition.visible = false
         sound.collected = true
         state.phase = 'collected'
         p.x = 0.82

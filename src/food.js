@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { noisyTexture } from './canvas'
 
 const cube = new T.BoxGeometry()
 const plane = new T.PlaneGeometry()
@@ -21,27 +22,7 @@ function profile(points, sides = 16) {
 function kit(scene, block, bar) {
   let seed = bar ? 353 : 151
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  function paint(w, h, base, draw, noise = 18) {
-    const c = document.createElement('canvas')
-    c.width = w
-    c.height = h
-    const g = c.getContext('2d')
-    g.fillStyle = base
-    g.fillRect(0, 0, w, h)
-    g.textBaseline = 'middle'
-    g.textAlign = 'center'
-    draw(g, w, h)
-    const pixels = g.getImageData(0, 0, w, h)
-    for (let i = 0; i < pixels.data.length; i += 4) {
-      const v = noise * (rand() - 0.5)
-      for (let j = 0; j < 3; j++) pixels.data[i + j] += v
-    }
-    g.putImageData(pixels, 0, 0)
-    const t = new T.CanvasTexture(c)
-    t.colorSpace = T.SRGBColorSpace
-    t.anisotropy = 8
-    return t
-  }
+  const paint = (w, h, base, draw, noise = 18) => noisyTexture(rand, w, h, base, draw, noise)
   function text(g, s, x, y, size, color = '#301c12', max = 2000) {
     g.font = 'bold ' + size + 'px "Noto Serif CJK JP", "Yu Mincho", serif'
     g.fillStyle = color
@@ -796,7 +777,6 @@ export function izakaya(scene, block) {
     paint,
     text,
     box,
-    face,
     mesh,
     cyl,
     solid,

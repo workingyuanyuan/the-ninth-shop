@@ -178,12 +178,10 @@ async function run() {
       sound,
       scene,
       renderer,
-      probes,
       blocks,
       traffic,
       train,
       city,
-      mirrors,
       story,
       showHint,
     }

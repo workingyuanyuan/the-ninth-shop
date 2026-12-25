@@ -230,6 +230,5 @@ export function collection() {
     glass,
     sphere,
     paint,
-    red,
   }
 }

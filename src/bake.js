@@ -35,19 +35,9 @@ function collectGeometry(scene) {
     if (!mesh.isMesh || mesh.isSkinnedMesh || mesh.userData.skipGI) return
     const geometry = mesh.geometry
     const position = geometry.getAttribute('position')
-    if (!position || !position.count) return
-
-    const rangeStart = geometry.drawRange.start
-    const rangeEnd = Math.min(rangeStart + geometry.drawRange.count, geometry.index?.count ?? position.count)
-    const groups = Array.isArray(mesh.material)
-      ? geometry.groups.map((group) => ({
-          start: Math.max(rangeStart, group.start),
-          end: Math.min(rangeEnd, group.start + group.count),
-          color: colorIndex(mesh.material[group.materialIndex]),
-        }))
-      : [{ start: rangeStart, end: rangeEnd, color: colorIndex(mesh.material) }]
-    const parts = groups.filter(({ start, end, color }) => color >= 0 && end - start >= 3)
-    if (!parts.length) return
+    const color = colorIndex(mesh.material)
+    if (color < 0) return
+    const parts = [{ start: 0, end: geometry.index?.count ?? position.count, color }]
 
     if (!geometryCache.has(geometry)) {
       const positions = new Float32Array(position.count * 3)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { noisyTexture } from './canvas'
 
 const cube = new T.BoxGeometry()
 const plane = new T.PlaneGeometry()
@@ -16,27 +17,7 @@ function text(g, value, x, y, size, color, width = 2000) {
 function shop(scene, block, book) {
   let state = book ? 129 : 875
   const rand = () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296
-  function paint(w, h, bg, draw, noise = 20) {
-    const c = document.createElement('canvas')
-    c.width = w
-    c.height = h
-    const g = c.getContext('2d')
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.fillStyle = bg
-    g.fillRect(0, 0, w, h)
-    draw(g, w, h)
-    const pixels = g.getImageData(0, 0, w, h)
-    for (let i = 0; i < pixels.data.length; i += 4) {
-      const v = noise * (rand() - 0.5)
-      for (let j = 0; j < 3; j++) pixels.data[i + j] += v
-    }
-    g.putImageData(pixels, 0, 0)
-    const tex = new T.CanvasTexture(c)
-    tex.colorSpace = T.SRGBColorSpace
-    tex.anisotropy = 8
-    return tex
-  }
+  const paint = (w, h, bg, draw, noise = 20) => noisyTexture(rand, w, h, bg, draw, noise)
   const mat = (color, roughness = 0.66, metalness = 0, props = {}) =>
     new T.MeshStandardMaterial({ color, roughness, metalness, ...props })
   function ink(map, strength = 0.22) {
@@ -270,7 +251,6 @@ function shop(scene, block, book) {
     ink,
     paint,
     box,
-    ball,
     cyl,
     sign,
     group,
@@ -294,7 +274,6 @@ export function produce(scene, block) {
     ink,
     paint,
     box,
-    ball,
     cyl,
     sign,
     group,
@@ -304,7 +283,6 @@ export function produce(scene, block) {
     ivory,
     iron,
     green,
-    lamp,
     metal,
     desk,
   } = shop(scene, block, false)
@@ -633,7 +611,6 @@ export function books(scene, block) {
     atlas,
     wood,
     dark,
-    ivory,
     iron,
     green,
     lamp,

@@ -93,8 +93,7 @@ export function exposures(state, shop, c, play, sound) {
   const backPoint = new T.Vector3()
   const chosen = new T.Vector3()
   let cue = 0,
-    decay = 0,
-    last = ''
+    decay = 0
   Object.assign(state, {
     taken: [false, false, false],
     prints,
@@ -167,10 +166,6 @@ export function exposures(state, shop, c, play, sound) {
       target &&
       view.dot(direction.subVectors(target, camera.position).normalize()) >
         Math.max(threshold, Math.cos(halfWidth * 0.88))
-    if (last !== phase) {
-      decay = 0
-      last = phase
-    }
     if (time >= cue && (target || (phase === 'mirror' && salon))) {
       const pos = (target || mirror).toArray()
       if (phase === 'hunt') play(['bell', 'cloche', 'chime'][index], 0.54, pos, [0.76, 0.42, 0.53][index])

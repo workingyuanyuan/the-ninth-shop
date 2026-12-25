@@ -126,24 +126,18 @@ export async function street(scene, block, stage) {
     const w = name === 'cafe' ? 8 : 7.5,
       base = name === 'cafe' ? 3.65 : 3.35,
       depth = 7
-    if (name === 'cafe') {
-      const group = new T.Group()
-      cafe(group, block)
-      group.traverse((o) => {
-        if (o.material) o.material.userData.indoor = true
-      })
-      scene.add(group)
-    } else {
-      const unit = new T.Group()
+    const unit = new T.Group()
+    if (name === 'cafe') cafe(unit, block)
+    else {
       unit.name = name
       names[name](unit, (a, b, width, d) => block(X(b), z + side * a, d, width), animations)
       unit.rotation.y = yaw
       unit.position.set(x, 0, z)
-      unit.traverse((o) => {
-        if (o.material) o.material.userData.indoor = true
-      })
-      scene.add(unit)
     }
+    unit.traverse((o) => {
+      if (o.material) o.material.userData.indoor = true
+    })
+    scene.add(unit)
     // Each upper storey has its own setbacks, trim and roofline.
     const height = [4.1, 3.25, 3.64, 4.9, 3.15, 5.65, 3.48, 4.41][index]
     let y = base
@@ -447,7 +441,6 @@ export async function street(scene, block, stage) {
   const tealTrain = mat(0x24515e)
   // Paired commuter train doors, fluted steel skins and backlit passenger bays.
   const train = new T.Group()
-  train.name = 'train'
   const alloy = mat(0xa9a9a4, { metalness: 0.38, roughness: 0.29 })
   const cab = mat(0x19232c, { roughness: 0.58, metalness: 0.23 })
   const windowLight = mat(0xd5c6a4, { emissive: 0xffdda3, emissiveIntensity: 1.09 })
@@ -541,7 +534,6 @@ export async function street(scene, block, stage) {
     }
   }
   batch(train)
-  train.position.x = -200
   return { train, city, animations, tools }
 }
 const matYellow = new T.MeshStandardMaterial({ color: 0xfdaf32 })
@@ -551,14 +543,7 @@ export function batch(scene) {
   const groups = new Map(),
     remove = []
   scene.traverse((o) => {
-    if (
-      o.userData.moving ||
-      !o.isMesh ||
-      Array.isArray(o.material) ||
-      o.material.transparent ||
-      o.isInstancedMesh
-    )
-      return
+    if (o.userData.moving || !o.isMesh || o.material.transparent || o.isInstancedMesh) return
     const key = o.material.uuid + o.castShadow + o.receiveShadow
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key).push(o)
@@ -569,8 +554,6 @@ export function batch(scene) {
       const g = o.geometry.clone()
       if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i))
       g.applyMatrix4(o.matrixWorld)
-      if (!g.attributes.uv)
-        g.setAttribute('uv', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2))
       return g
     })
     const g = mergeGeometries(parts)
