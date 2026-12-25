@@ -189,22 +189,19 @@ function drinks(g, red) {
     },
     0.73,
   )
-  const wraps = cansGeometry()
-  function cansGeometry() {
-    // Place the label seam against the back wall.
-    const can = new T.CylinderGeometry(0.035, 0.035, 1, 16, 1, true, Math.PI)
-    return Array.from({ length: 12 }, (_, i) => {
-      const tile = (i < 8 ? can : plane).clone()
-      const uv = tile.attributes.uv
-      for (let j = 0; j < uv.count; j++) {
-        const u = uv.getX(j),
-          v = uv.getY(j)
-        if (i < 8) uv.setXY(j, (i * 256 + 2 + 252 * u) / 2048, (51 + 154 * v) / 208)
-        else uv.setXY(j, ((i - 8) * 192 + 3 + 186 * u) / 2048, (3 + 42 * v) / 208)
-      }
-      return tile
-    })
-  }
+  // Place the label seam against the back wall.
+  const can = new T.CylinderGeometry(0.035, 0.035, 1, 16, 1, true, Math.PI)
+  const wraps = Array.from({ length: 12 }, (_, i) => {
+    const tile = (i < 8 ? can : plane).clone()
+    const uv = tile.attributes.uv
+    for (let j = 0; j < uv.count; j++) {
+      const u = uv.getX(j),
+        v = uv.getY(j)
+      if (i < 8) uv.setXY(j, (i * 256 + 2 + 252 * u) / 2048, (51 + 154 * v) / 208)
+      else uv.setXY(j, ((i - 8) * 192 + 3 + 186 * u) / 2048, (3 + 42 * v) / 208)
+    }
+    return tile
+  })
   const backing = artwork(
     'can lighting',
     16,
