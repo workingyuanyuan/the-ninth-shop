@@ -15,9 +15,8 @@ function random(seed) {
   return () => (n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296
 }
 
-function group(scene, x, y, z, yaw, name) {
+function group(scene, x, y, z, yaw) {
   const g = new T.Group()
-  g.name = name
   g.position.set(x, y, z)
   g.rotation.y = yaw ?? 0
   scene.add(g)
@@ -264,7 +263,7 @@ function drinks(g, red) {
 }
 
 export function vending(scene, x, y, z, yaw, variant = 0) {
-  const g = group(scene, x, y, z, yaw, 'vending')
+  const g = group(scene, x, y, z, yaw)
   const red = Boolean(variant % 2)
   const enamel = red ? '#ad2a17' : '#dedac2',
     ink = red ? '#fff4d4' : '#126068'
@@ -323,14 +322,13 @@ export function vending(scene, x, y, z, yaw, variant = 0) {
     box(g, '#43433d', px, py + 0.009, 0.395, w - 0.033, h - 0.057, 0.012).rotation.x = -0.11
     box(g, chrome, px, py - h / 2, 0.389, w, 0.014, 0.035)
   }
-  return g
 }
 
 const tire = new T.TorusGeometry(0.316, 0.021, 7, 36)
 const rim = new T.TorusGeometry(0.293, 0.01, 5, 36)
 const mudguard = new T.TorusGeometry(0.35, 0.015, 5, 20, Math.PI * 0.92)
 export function bike(scene, x, y, z, yaw, paint = '#304d4c') {
-  const g = group(scene, x, y, z, yaw, 'bike')
+  const g = group(scene, x, y, z, yaw)
   const leather = '#512f21'
   for (const a of [-0.535, 0.535]) {
     mesh(g, tire, rubber, a, 0.337, 0)
@@ -394,11 +392,10 @@ export function bike(scene, x, y, z, yaw, paint = '#304d4c') {
     }
   }
   rod(g, steel, 0.008, [-0.49, 0.336, 0.037], [-0.615, 0.006, 0.197])
-  return g
 }
 
 export function ac(scene, x, y, z, yaw) {
-  const g = group(scene, x, y, z, yaw, 'condenser')
+  const g = group(scene, x, y, z, yaw)
   const paint = '#bcb59f'
   for (const a of [-0.264, 0.264]) box(g, steel, a, 0.03, 0, 0.096, 0.06, 0.335)
   box(g, paint, 0, 0.332, 0, 0.805, 0.544, 0.306)
@@ -440,12 +437,11 @@ export function ac(scene, x, y, z, yaw) {
   box(g, chrome, 0.284, 0.525, 0.159, 0.101, 0.009, 0.003)
   for (let i = 0; i < 8; i++) box(g, iron, 0.284, 0.144 + i * 0.018, 0.155, 0.15, 0.006, 0.004)
   for (let i = 0; i < 12; i++) box(g, iron, -0.404, 0.34, 0.111 - i * 0.02, 0.004, 0.41, 0.009)
-  return g
 }
 
 const leaves = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.57 })
 export function plant(scene, x, y, z, yaw, seed = 0) {
-  const g = group(scene, x, y, z, yaw, 'plant')
+  const g = group(scene, x, y, z, yaw)
   const rand = random(seed),
     scale = 0.72 + rand() * 0.57
   g.scale.setScalar(scale)
@@ -493,5 +489,4 @@ export function plant(scene, x, y, z, yaw, seed = 0) {
   geo.setIndex(indices)
   geo.computeVertexNormals()
   mesh(g, geo, leaves, 0, 0, 0)
-  return g
 }
