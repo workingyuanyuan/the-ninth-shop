@@ -441,7 +441,6 @@ export async function street(scene, block, stage) {
   const tealTrain = mat(0x24515e)
   // Paired commuter train doors, fluted steel skins and backlit passenger bays.
   const train = new T.Group()
-  train.name = 'train'
   const alloy = mat(0xa9a9a4, { metalness: 0.38, roughness: 0.29 })
   const cab = mat(0x19232c, { roughness: 0.58, metalness: 0.23 })
   const windowLight = mat(0xd5c6a4, { emissive: 0xffdda3, emissiveIntensity: 1.09 })
@@ -535,7 +534,6 @@ export async function street(scene, block, stage) {
     }
   }
   batch(train)
-  train.position.x = -200
   return { train, city, animations, tools }
 }
 const matYellow = new T.MeshStandardMaterial({ color: 0xfdaf32 })
