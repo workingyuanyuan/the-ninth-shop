@@ -1,4 +1,5 @@
 import { lanes } from './layout'
+import { canvasTexture } from './canvas'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -26,16 +27,7 @@ export function transit() {
     silver = 0xd2d7d8,
     red = 0xff2511,
     amber = 0xffab31
-  function canvas(w, h, draw) {
-    const c = document.createElement('canvas')
-    c.width = w
-    c.height = h
-    draw(c.getContext('2d'), w, h)
-    const map = new T.CanvasTexture(c)
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = 4
-    return map
-  }
+  const canvas = (w, h, draw) => canvasTexture(w, h, draw, 4)
   const shadow = new T.MeshBasicMaterial({
     transparent: true,
     depthWrite: false,

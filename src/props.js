@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { canvasTexture } from './canvas'
 
 const materials = new Map()
 const cube = new T.BoxGeometry()
@@ -67,13 +68,7 @@ function rod(g, c, r, a, b) {
 
 function artwork(key, w, h, draw, glow = 0) {
   if (!materials.has(key)) {
-    const canvas = document.createElement('canvas')
-    canvas.width = w
-    canvas.height = h
-    draw(canvas.getContext('2d'))
-    const map = new T.CanvasTexture(canvas)
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = 4
+    const map = canvasTexture(w, h, draw, 4)
     materials.set(
       key,
       new T.MeshStandardMaterial({

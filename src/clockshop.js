@@ -1,17 +1,13 @@
 import * as T from 'three'
+import { canvasTexture } from './canvas'
 
 // The sign writer's lettering and the printed dials share one texture each.
 function printing(size, height, draw) {
-  const paper = document.createElement('canvas')
-  paper.width = size
-  paper.height = height
-  const ctx = paper.getContext('2d')
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  draw(ctx)
-  const map = new T.CanvasTexture(paper)
-  map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 8
+  const map = canvasTexture(size, height, (ctx) => {
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    draw(ctx)
+  })
   return new T.MeshStandardMaterial({
     map,
     emissiveMap: map,
