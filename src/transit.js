@@ -386,6 +386,5 @@ export function transit() {
       for (const axle of wheels) axle.rotation.z = -distance / radius
     }
   }
-  update(0)
   return { root, update, bus: traffic[0].body }
 }
