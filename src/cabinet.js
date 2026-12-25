@@ -70,7 +70,6 @@ export function cabinet() {
         reveal = smooth(t, 5.9, 11.2)
       cam.position.set(0, 0.325 + 0.42 * pull + 0.75 * reveal, 0.559 + 1.96 * pull + 6.15 * reveal)
       cam.rotation.set(0.034 - 0.11 * pull + pitch * 0.37, yaw, 0, 'YXZ')
-      cam.updateMatrixWorld()
       // The bodycam appears when the viewpoint passes it.
       lamps.visible = t > 1.6
       for (const o of gaze) o.rotation.set(-pitch, yaw, 0, 'YXZ')
