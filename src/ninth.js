@@ -187,8 +187,7 @@ export function ninth(scene, block, sound) {
       state.open = Math.min(1, state.open + dt * 0.74)
       state.changed = true
       if (state.open === 1) {
-        const index = blocks.indexOf(gate)
-        if (index !== -1) blocks.splice(index, 1)
+        blocks.splice(blocks.indexOf(gate), 1)
         state.phase = 'workshop'
       }
     }
