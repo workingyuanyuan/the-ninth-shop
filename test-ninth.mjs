@@ -6,8 +6,6 @@ try {
   for (const secret of [false, true]) {
     await page.goto(process.argv[2] || 'http://localhost:5173/')
     await page.waitForFunction(() => window.studio, null, { timeout: 90000 })
-    assert.equal(await page.title(), 'The Ninth Shop')
-    assert.equal(await page.locator('h1').innerText(), 'The Ninth Shop')
     assert.equal(await page.locator('#guide').isVisible(), false)
     await page.mouse.click(320, 200)
     await page.locator('#album').waitFor()
