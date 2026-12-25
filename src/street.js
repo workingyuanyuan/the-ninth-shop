@@ -126,24 +126,18 @@ export async function street(scene, block, stage) {
     const w = name === 'cafe' ? 8 : 7.5,
       base = name === 'cafe' ? 3.65 : 3.35,
       depth = 7
-    if (name === 'cafe') {
-      const group = new T.Group()
-      cafe(group, block)
-      group.traverse((o) => {
-        if (o.material) o.material.userData.indoor = true
-      })
-      scene.add(group)
-    } else {
-      const unit = new T.Group()
+    const unit = new T.Group()
+    if (name === 'cafe') cafe(unit, block)
+    else {
       unit.name = name
       names[name](unit, (a, b, width, d) => block(X(b), z + side * a, d, width), animations)
       unit.rotation.y = yaw
       unit.position.set(x, 0, z)
-      unit.traverse((o) => {
-        if (o.material) o.material.userData.indoor = true
-      })
-      scene.add(unit)
     }
+    unit.traverse((o) => {
+      if (o.material) o.material.userData.indoor = true
+    })
+    scene.add(unit)
     // Each upper storey has its own setbacks, trim and roofline.
     const height = [4.1, 3.25, 3.64, 4.9, 3.15, 5.65, 3.48, 4.41][index]
     let y = base
