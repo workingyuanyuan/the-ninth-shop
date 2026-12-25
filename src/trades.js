@@ -1,5 +1,6 @@
 import { batch } from './street'
 import * as T from 'three'
+import { noisyTexture } from './canvas'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 export function laundry(scene, block, animations) {
@@ -19,22 +20,7 @@ function shop(scene, block, salon, animations = []) {
   const mat = (color, roughness = 0.55, metalness = 0, opt = {}) =>
     new T.MeshStandardMaterial({ color, roughness, metalness, ...opt })
   function paint(w, h, draw, noise = 15, light = 0) {
-    const c = document.createElement('canvas')
-    c.width = w
-    c.height = h
-    const g = c.getContext('2d')
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    draw(g, w, h)
-    const pixels = g.getImageData(0, 0, w, h)
-    for (let i = 0; i < pixels.data.length; i += 4) {
-      const v = (rand() - 0.5) * noise
-      for (let k = 0; k < 3; k++) pixels.data[i + k] += v
-    }
-    g.putImageData(pixels, 0, 0)
-    const map = new T.CanvasTexture(c)
-    map.anisotropy = 8
-    map.colorSpace = T.SRGBColorSpace
+    const map = noisyTexture(rand, w, h, null, draw, noise)
     return mat(0xffffff, 0.39, 0, {
       map,
       emissive: 0xffffff,

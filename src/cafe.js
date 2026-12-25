@@ -1,34 +1,12 @@
 import * as T from 'three'
+import { noisyTexture } from './canvas'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 export function cafe(scene, block) {
   let seed = 713
   const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
   const pi = Math.PI
-  function paint(w, h, draw, noise = 0) {
-    const c = document.createElement('canvas')
-    c.width = w
-    c.height = h
-    const g = c.getContext('2d')
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    draw(g, w, h)
-    if (noise) {
-      const img = g.getImageData(0, 0, w, h),
-        d = img.data
-      for (let i = 0; i < d.length; i += 4) {
-        const v = noise * (rand() - 0.5)
-        d[i] += v
-        d[i + 1] += v
-        d[i + 2] += v
-      }
-      g.putImageData(img, 0, 0)
-    }
-    const tex = new T.CanvasTexture(c)
-    tex.colorSpace = T.SRGBColorSpace
-    tex.anisotropy = 8
-    return tex
-  }
+  const paint = (w, h, draw, noise = 0) => noisyTexture(rand, w, h, null, draw, noise)
   const mat = (color, roughness = 0.65, metalness = 0, opt = {}) =>
     new T.MeshStandardMaterial({ color, roughness, metalness, ...opt })
   function grain(g, x, y, w, h) {
