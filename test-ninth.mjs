@@ -1,17 +1,8 @@
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright'
+import { openPage } from './test-page.mjs'
 
-const browser = await chromium.launch({
-  channel: process.env.CHROME_CHANNEL || 'chrome',
-  args: ['--enable-unsafe-swiftshader'],
-})
+const { browser, page, errors } = await openPage()
 try {
-  const page = await browser.newPage({ viewport: { width: 640, height: 400 } })
-  const errors = []
-  page.on('pageerror', (error) => errors.push(error.message))
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text())
-  })
   for (const secret of [false, true]) {
     await page.goto(process.argv[2] || 'http://localhost:5173/')
     await page.waitForFunction(() => window.studio, null, { timeout: 90000 })

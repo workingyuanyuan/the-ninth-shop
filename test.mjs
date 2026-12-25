@@ -1,20 +1,11 @@
-import { chromium } from 'playwright'
+import { openPage } from './test-page.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 
 // This smoke test deliberately uses file:// and rejects any external dependency.
 mkdirSync('shots', { recursive: true })
-const b = await chromium.launch({
-  channel: process.env.CHROME_CHANNEL || 'chrome',
-  args: ['--enable-unsafe-swiftshader'],
-})
+const { browser: b, page: p, errors } = await openPage()
 try {
-  const p = await b.newPage({ viewport: { width: 640, height: 400 } })
-  const errors = []
-  p.on('pageerror', (e) => errors.push(e.message))
-  p.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text())
-  })
   p.on('request', (r) => {
     if (/^https?:/.test(r.url())) errors.push(r.url())
   })

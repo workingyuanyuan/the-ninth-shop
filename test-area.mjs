@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright'
+import { openPage } from './test-page.mjs'
 
 const cellsPerMeter = 10
 const playerRadius = 0.215
@@ -54,21 +54,8 @@ export function reachableArea(blocks, spawn) {
 }
 
 async function checkAreaAndMovement() {
-  const browser = await chromium.launch({
-    channel: process.env.CHROME_CHANNEL || 'chrome',
-    args: ['--enable-unsafe-swiftshader'],
-  })
+  const { browser, page, errors } = await openPage({ hasTouch: true, reducedMotion: 'reduce' })
   try {
-    const page = await browser.newPage({
-      viewport: { width: 640, height: 400 },
-      hasTouch: true,
-      reducedMotion: 'reduce',
-    })
-    const errors = []
-    page.on('pageerror', (error) => errors.push(error.message))
-    page.on('console', (message) => {
-      if (message.type() === 'error') errors.push(message.text())
-    })
     await page.goto(process.argv[2] || 'http://localhost:5173/')
     await page.waitForFunction(() => window.studio, null, { timeout: 60000 })
     const { blocks, spawn } = await page.evaluate(() => {
