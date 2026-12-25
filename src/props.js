@@ -443,19 +443,6 @@ export function ac(scene, x, y, z, yaw) {
   return g
 }
 
-export function cone(scene, x, y, z, yaw) {
-  const g = group(scene, x, y, z, yaw, 'cone')
-  box(g, rubber, 0, 0.023, 0, 0.38, 0.046, 0.38)
-  const bands = [0.046, 0.294, 0.392, 0.489, 0.574, 0.7]
-  for (let i = 1; i < bands.length; i++) {
-    const a = bands[i - 1],
-      b = bands[i]
-    cylinder(g, i % 2 ? '#e1460f' : '#e9deca', 0, (a + b) / 2, 0, 0.16 - 0.19 * b, 0.16 - 0.19 * a, b - a, 16)
-  }
-  cylinder(g, iron, 0, 0.701, 0, 0.017, 0.017, 0.002)
-  return g
-}
-
 const leaves = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.57 })
 export function plant(scene, x, y, z, yaw, seed = 0) {
   const g = group(scene, x, y, z, yaw, 'plant')
